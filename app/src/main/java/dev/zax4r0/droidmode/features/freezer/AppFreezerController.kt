@@ -89,7 +89,11 @@ object AppFreezerController {
 
             val packageNames = (launchable.map { it.activityInfo.packageName } + selected)
                 .asSequence()
-                .filter { it != appContext.packageName && it != SidecarBuilder.SIDECAR_PACKAGE }
+                .filter {
+                    it != appContext.packageName &&
+                        it != SidecarBuilder.SIDECAR_PACKAGE &&
+                        it != "dev.zax4r0.permissionmanager"
+                }
                 .distinct()
                 .toList()
 

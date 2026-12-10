@@ -37,7 +37,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun WifiPriorityScreen(bottomInset: Dp = 0.dp) {
+fun WifiPriorityScreen(
+    bottomInset: Dp = 0.dp,
+    onMenuClick: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -139,6 +142,7 @@ fun WifiPriorityScreen(bottomInset: Dp = 0.dp) {
 
     PorterScaffold(
         title = stringResource(R.string.wifi_priority_title),
+        onMenuClick = onMenuClick,
         titleBadge = if (hasPorterPermission) "Porter Ready" else null,
         actions = {
             IconButton(

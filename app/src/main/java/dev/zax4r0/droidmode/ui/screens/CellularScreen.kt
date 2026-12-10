@@ -40,7 +40,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun CellularScreen(
     bottomInset: Dp = 0.dp,
-    initialSubTab: Int = 0
+    initialSubTab: Int = 0,
+    onMenuClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -51,6 +52,7 @@ fun CellularScreen(
 
     PorterScaffold(
         title = "Cellular & Dual SIM",
+        onMenuClick = onMenuClick,
         titleBadge = if (hasPorterPermission) "Porter Ready" else null,
         actions = {
             IconButton(

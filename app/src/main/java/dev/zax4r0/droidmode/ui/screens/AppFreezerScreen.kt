@@ -104,7 +104,11 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppFreezerScreen(bottomInset: Dp = 0.dp, onBack: (() -> Unit)? = null) {
+fun AppFreezerScreen(
+    bottomInset: Dp = 0.dp,
+    onBack: (() -> Unit)? = null,
+    onMenuClick: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -203,6 +207,7 @@ fun AppFreezerScreen(bottomInset: Dp = 0.dp, onBack: (() -> Unit)? = null) {
     PorterScaffold(
         title = "App Freezer",
         onBack = onBack,
+        onMenuClick = onMenuClick,
         titleBadge = "${selected.count { it.isFrozen }}/${selected.size} frozen",
         actions = {
             IconButton(

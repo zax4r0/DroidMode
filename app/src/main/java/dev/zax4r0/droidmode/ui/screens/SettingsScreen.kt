@@ -45,7 +45,10 @@ import dev.zax4r0.droidmode.utils.UpdateManager
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(bottomInset: Dp = 0.dp) {
+fun SettingsScreen(
+    bottomInset: Dp = 0.dp,
+    onMenuClick: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -295,6 +298,7 @@ fun SettingsScreen(bottomInset: Dp = 0.dp) {
 
     PorterScaffold(
         title = "Settings & About",
+        onMenuClick = onMenuClick,
         titleBadge = "v${UpdateManager.getCurrentVersion(context)}"
     ) { padding ->
         LazyColumn(

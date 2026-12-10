@@ -10,7 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.twotone.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.twotone.AutoAwesome
 import androidx.compose.material.icons.twotone.Close
 import androidx.compose.material.icons.twotone.Search
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.zax4r0.droidmode.R
 import dev.zax4r0.droidmode.utils.UpdateManager
 
@@ -33,6 +35,7 @@ import dev.zax4r0.droidmode.utils.UpdateManager
 fun PorterScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
+    onMenuClick: (() -> Unit)? = null,
     subtitle: String? = null,
     @DrawableRes titleIcon: Int? = null,
     titleBadge: String? = null,
@@ -40,9 +43,14 @@ fun PorterScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -57,15 +65,21 @@ fun PorterScaffold(
                         }
                         Column(Modifier.weight(1f)) {
                             if (titleBadge == null) {
-                                Text(title)
+                                Text(
+                                    text = title,
+                                    fontSize = 21.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             } else {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        title,
-                                        Modifier.weight(1f, fill = false),
+                                        text = title,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        fontSize = 21.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -88,12 +102,22 @@ fun PorterScaffold(
                     }
                 },
                 navigationIcon = {
-                    onBack?.let { back ->
-                        IconButton(onClick = back) {
-                            Icon(
-                                Icons.AutoMirrored.TwoTone.ArrowBack,
-                                stringResource(R.string.porter_navigate_back)
-                            )
+                    when {
+                        onBack != null -> {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    stringResource(R.string.porter_navigate_back)
+                                )
+                            }
+                        }
+                        onMenuClick != null -> {
+                            IconButton(onClick = onMenuClick) {
+                                Icon(
+                                    Icons.Filled.Menu,
+                                    contentDescription = "Menu"
+                                )
+                            }
                         }
                     }
                 },

@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     bottomInset: Dp = 0.dp,
     onNavigateToTab: (Int) -> Unit = {},
-    onOpenFreezer: () -> Unit = {}
+    onOpenFreezer: () -> Unit = {},
+    onMenuClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -94,6 +95,7 @@ fun HomeScreen(
 
     PorterScaffold(
         title = stringResource(R.string.app_name),
+        onMenuClick = onMenuClick,
         titleBadge = if (hasPorterPermission) "Porter Ready" else null,
         actions = {
             IconButton(onClick = { onNavigateToTab(4) }) {
