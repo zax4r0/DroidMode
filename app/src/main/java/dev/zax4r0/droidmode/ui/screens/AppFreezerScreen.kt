@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -32,34 +31,30 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.twotone.Launch
-import androidx.compose.material.icons.twotone.AcUnit
-import androidx.compose.material.icons.twotone.Add
-import androidx.compose.material.icons.twotone.Apps
-import androidx.compose.material.icons.twotone.CheckCircle
-import androidx.compose.material.icons.twotone.Delete
-import androidx.compose.material.icons.twotone.FileDownload
-import androidx.compose.material.icons.twotone.FileUpload
-import androidx.compose.material.icons.twotone.Info
-import androidx.compose.material.icons.twotone.MoreVert
-import androidx.compose.material.icons.twotone.PlayArrow
-import androidx.compose.material.icons.twotone.Security
-import androidx.compose.material.icons.twotone.Widgets
+import androidx.compose.material.icons.automirrored.rounded.Launch
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,14 +68,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -95,14 +88,17 @@ import dev.zax4r0.droidmode.features.freezer.FreezableApp
 import dev.zax4r0.droidmode.features.freezer.SidecarBuilder
 import dev.zax4r0.droidmode.features.widgets.AppFreezerWidgetProvider
 import dev.zax4r0.droidmode.features.widgets.DroidModeWidgetsUpdater
+import dev.zax4r0.droidmode.ui.DroidModeTheme
 import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.PorterSearchBar
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
+import dev.zax4r0.droidmode.ui.components.PolygonShape
 import dev.zax4r0.droidmode.utils.BackupRestoreManager
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppFreezerScreen(
     bottomInset: Dp = 0.dp,
@@ -214,16 +210,16 @@ fun AppFreezerScreen(
                 onClick = { exportLauncher.launch("droidmode_backup_${System.currentTimeMillis()}.json") },
                 enabled = selected.isNotEmpty()
             ) {
-                Icon(Icons.TwoTone.FileUpload, "Export Settings Backup")
+                Icon(Icons.Rounded.FileUpload, "Export Settings Backup")
             }
             IconButton(
                 onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) }
             ) {
-                Icon(Icons.TwoTone.FileDownload, "Import Settings Backup")
+                Icon(Icons.Rounded.FileDownload, "Import Settings Backup")
             }
             Box {
                 IconButton(onClick = { showMoreMenu = true }) {
-                    Icon(Icons.TwoTone.MoreVert, "More Options")
+                    Icon(Icons.Rounded.MoreVert, "More Options")
                 }
                 DropdownMenu(
                     expanded = showMoreMenu,
@@ -235,10 +231,7 @@ fun AppFreezerScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Checkbox(
-                                    checked = autoFreezeExit,
-                                    onCheckedChange = null
-                                )
+                                Checkbox(checked = autoFreezeExit, onCheckedChange = null)
                                 Text("Auto-freeze on app exit")
                             }
                         },
@@ -254,10 +247,7 @@ fun AppFreezerScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Checkbox(
-                                    checked = autoFreezeLock,
-                                    onCheckedChange = null
-                                )
+                                Checkbox(checked = autoFreezeLock, onCheckedChange = null)
                                 Text("Auto-freeze on screen lock")
                             }
                         },
@@ -273,7 +263,7 @@ fun AppFreezerScreen(
                             Text(if (hasUsageAccess) "Usage Access: Granted" else "Grant Usage Access (Shizuku)")
                         },
                         leadingIcon = {
-                            Icon(if (hasUsageAccess) Icons.TwoTone.CheckCircle else Icons.TwoTone.Security, null)
+                            Icon(if (hasUsageAccess) Icons.Rounded.CheckCircle else Icons.Rounded.Security, null)
                         },
                         onClick = {
                             scope.launch {
@@ -296,7 +286,6 @@ fun AppFreezerScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            // Action Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -306,27 +295,30 @@ fun AppFreezerScreen(
             ) {
                 Button(
                     modifier = Modifier.weight(1f),
+                    shape = CircleShape,
                     enabled = hasPermission && selected.isNotEmpty() && operation == null,
                     onClick = { scope.launch { AppFreezerController.performBulkAction(context) } }
                 ) {
                     Icon(
-                        if (selected.isNotEmpty() && selected.all { it.isFrozen }) Icons.TwoTone.PlayArrow else Icons.TwoTone.AcUnit,
+                        if (selected.isNotEmpty() && selected.all { it.isFrozen }) Icons.Rounded.PlayArrow else Icons.Rounded.AcUnit,
                         null,
                         Modifier.size(18.dp)
                     )
                     Spacer(Modifier.size(6.dp))
                     Text(
                         if (selected.isNotEmpty() && selected.all { it.isFrozen }) "Unfreeze all" else "Freeze all",
+                        style = MaterialTheme.typography.labelLargeEmphasized,
                         maxLines = 1
                     )
                 }
 
                 FilledTonalButton(
-                    onClick = { isAppPickerOpen = true }
+                    onClick = { isAppPickerOpen = true },
+                    shape = CircleShape
                 ) {
-                    Icon(Icons.TwoTone.Add, null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                     Spacer(Modifier.size(4.dp))
-                    Text("Select Apps")
+                    Text("Select Apps", style = MaterialTheme.typography.labelLargeEmphasized)
                 }
 
                 FilledTonalIconButton(
@@ -346,9 +338,9 @@ fun AppFreezerScreen(
                     enabled = hasPermission && selected.isNotEmpty() && !isBuildingSidecar
                 ) {
                     if (isBuildingSidecar) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        ExpressiveLoadingSpinner(size = 22.dp)
                     } else {
-                        Icon(Icons.TwoTone.Apps, "Sync Drawer Icons")
+                        Icon(Icons.Rounded.Apps, "Sync Drawer Icons")
                     }
                 }
 
@@ -360,21 +352,19 @@ fun AppFreezerScreen(
                     },
                     enabled = selected.isNotEmpty()
                 ) {
-                    Icon(Icons.TwoTone.Widgets, "Pin Widget")
+                    Icon(Icons.Rounded.Widgets, "Pin Widget")
                 }
             }
 
-            // Real-time Search
             PorterSearchBar(
                 query = query,
                 onQueryChange = { query = it },
                 placeholder = "Search ${selected.size} apps in freezer…"
             )
 
-            // Content: Essentials-Style App Grid
             if (loading && selected.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    ExpressiveLoadingSpinner(size = 56.dp)
                 }
             } else if (selected.isEmpty()) {
                 Column(
@@ -384,17 +374,17 @@ fun AppFreezerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        Icons.TwoTone.AcUnit,
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    ExpressiveIconBadge(
+                        icon = Icons.Rounded.AcUnit,
+                        isActive = true,
+                        size = 72.dp,
+                        iconSize = 36.dp,
+                        activePolygon = MaterialShapes.SoftBurst
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
                     Text(
                         "No Apps in Freezer",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleLargeEmphasized
                     )
                     Text(
                         "Tap 'Select Apps' above to choose applications to freeze.",
@@ -403,24 +393,27 @@ fun AppFreezerScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 8.dp)
                     )
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { isAppPickerOpen = true }) {
-                        Icon(Icons.TwoTone.Add, null, Modifier.size(18.dp))
+                    Spacer(Modifier.height(20.dp))
+                    Button(
+                        onClick = { isAppPickerOpen = true },
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text("Add Apps")
+                        Text("Add Apps", style = MaterialTheme.typography.labelLargeEmphasized)
                     }
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 78.dp),
+                    columns = GridCells.Adaptive(minSize = 84.dp),
                     contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
+                        start = 16.dp,
+                        end = 16.dp,
                         top = 8.dp,
                         bottom = bottomInset + 32.dp
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(filteredSelected, key = { it.packageName }) { app ->
@@ -478,30 +471,29 @@ private fun FreezeGridItem(
         }.getOrNull()
     }
     val grayscaleMatrix = remember { ColorMatrix().apply { setToSaturation(0.2f) } }
+    val itemShape = RoundedCornerShape(20.dp)
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = itemShape,
         color = if (app.isFrozen) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
-            MaterialTheme.colorScheme.surfaceContainer
+            MaterialTheme.colorScheme.surfaceContainerLow
         },
-        tonalElevation = if (app.isFrozen) 0.dp else 2.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(itemShape)
             .combinedClickable(
                 onClick = {
                     if (enabled) {
                         if (app.isFrozen) onLaunch() else onToggleFreeze()
                     }
                 },
-                onLongClick = {
-                    showMenu = true
-                }
+                onLongClick = { showMenu = true }
             )
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -521,25 +513,25 @@ private fun FreezeGridItem(
                     )
                 } else {
                     Icon(
-                        Icons.TwoTone.AcUnit,
+                        Icons.Rounded.AcUnit,
                         contentDescription = app.label,
                         modifier = Modifier.size(42.dp),
                         tint = if (app.isFrozen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                // Snowflake Badge on Frozen Apps
                 if (app.isFrozen) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 4.dp, y = (-4).dp)
-                            .size(20.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            .size(22.dp)
+                            .clip(PolygonShape(MaterialShapes.SoftBurst))
+                            .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.TwoTone.AcUnit,
+                            Icons.Rounded.AcUnit,
                             contentDescription = "Frozen",
                             modifier = Modifier.size(13.dp),
                             tint = MaterialTheme.colorScheme.onPrimary
@@ -552,7 +544,7 @@ private fun FreezeGridItem(
 
             Text(
                 text = app.label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmallEmphasized,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -563,7 +555,6 @@ private fun FreezeGridItem(
                 }
             )
 
-            // Context Menu
             DropdownMenu(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false }
@@ -575,10 +566,7 @@ private fun FreezeGridItem(
                         onToggleFreeze()
                     },
                     leadingIcon = {
-                        Icon(
-                            if (app.isFrozen) Icons.TwoTone.PlayArrow else Icons.TwoTone.AcUnit,
-                            null
-                        )
+                        Icon(if (app.isFrozen) Icons.Rounded.PlayArrow else Icons.Rounded.AcUnit, null)
                     }
                 )
                 DropdownMenuItem(
@@ -588,7 +576,7 @@ private fun FreezeGridItem(
                         onLaunch()
                     },
                     leadingIcon = {
-                        Icon(Icons.AutoMirrored.TwoTone.Launch, null)
+                        Icon(Icons.AutoMirrored.Rounded.Launch, null)
                     }
                 )
                 DropdownMenuItem(
@@ -598,7 +586,7 @@ private fun FreezeGridItem(
                         onRemove()
                     },
                     leadingIcon = {
-                        Icon(Icons.TwoTone.Delete, null)
+                        Icon(Icons.Rounded.Delete, null)
                     }
                 )
                 DropdownMenuItem(
@@ -612,7 +600,7 @@ private fun FreezeGridItem(
                         context.startActivity(intent)
                     },
                     leadingIcon = {
-                        Icon(Icons.TwoTone.Info, null)
+                        Icon(Icons.Rounded.Info, null)
                     }
                 )
             }
@@ -641,8 +629,12 @@ private fun AppSelectionScreen(
         onBack = onBack,
         titleBadge = "$selectedCount selected",
         actions = {
-            FilledTonalButton(onClick = onBack) {
-                Text("Done")
+            FilledTonalButton(
+                onClick = onBack,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text("Done", style = MaterialTheme.typography.labelMediumEmphasized)
             }
         }
     ) { padding ->
@@ -661,7 +653,8 @@ private fun AppSelectionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 items(filteredPickerApps, key = { it.packageName }) { app ->
                     val context = LocalContext.current
@@ -670,51 +663,68 @@ private fun AppSelectionScreen(
                             context.packageManager.getApplicationIcon(app.packageName).toBitmap(96, 96).asImageBitmap()
                         }.getOrNull()
                     }
-                    Row(
+                    val rowShape = RoundedCornerShape(18.dp)
+                    Surface(
+                        shape = rowShape,
+                        color = if (app.isSelected) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(rowShape)
                             .combinedClickable(onClick = { onToggleSelected(app.packageName, !app.isSelected) })
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Checkbox(
-                            checked = app.isSelected,
-                            onCheckedChange = { onToggleSelected(app.packageName, it) }
-                        )
-                        if (icon != null) {
-                            Image(icon, null, Modifier.size(42.dp))
-                        } else {
-                            Icon(Icons.TwoTone.AcUnit, null, Modifier.size(42.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                app.label,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Checkbox(
+                                checked = app.isSelected,
+                                onCheckedChange = { onToggleSelected(app.packageName, it) }
                             )
-                            Text(
-                                app.packageName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (app.isFrozen) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ) {
-                                Text(
-                                    "Frozen",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            if (icon != null) {
+                                Image(
+                                    icon,
+                                    null,
+                                    Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
                                 )
+                            } else {
+                                Icon(Icons.Rounded.AcUnit, null, Modifier.size(40.dp))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    app.label,
+                                    style = MaterialTheme.typography.bodyLargeEmphasized,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    app.packageName,
+                                    style = DroidModeTheme.text.packageId,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (app.isFrozen) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ) {
+                                    Text(
+                                        "Frozen",
+                                        style = MaterialTheme.typography.labelSmallEmphasized,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
                             }
                         }
                     }

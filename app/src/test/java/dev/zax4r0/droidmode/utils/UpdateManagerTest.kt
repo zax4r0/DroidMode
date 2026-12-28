@@ -82,8 +82,8 @@ class UpdateManagerTest {
 
     @Test
     fun `getWhatsNewHighlights returns structured release highlights`() {
-        val highlights = UpdateManager.getWhatsNewHighlights("1.2.0-beta.3")
+        val highlights = UpdateManager.getWhatsNewHighlights("1.3.0-pre4")
         assertTrue(highlights.isNotEmpty())
-        assertTrue(highlights.any { it.title.contains("Tab", ignoreCase = true) || it.title.contains("Search", ignoreCase = true) })
+        assertTrue(highlights.all { it.badge.isNotBlank() && it.title.isNotBlank() && it.description.isNotBlank() })
     }
 }

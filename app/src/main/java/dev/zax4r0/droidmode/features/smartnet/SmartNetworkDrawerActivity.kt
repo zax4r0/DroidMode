@@ -14,27 +14,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.AutoAwesome
-import androidx.compose.material.icons.twotone.CellTower
-import androidx.compose.material.icons.twotone.Close
-import androidx.compose.material.icons.twotone.SimCard
-import androidx.compose.material.icons.twotone.Wifi
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -51,23 +50,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.features.network.DataSimTileService
 import dev.zax4r0.droidmode.features.network.NetworkModeController
 import dev.zax4r0.droidmode.features.network.NetworkModeDrawerActivity
 import dev.zax4r0.droidmode.features.network.NetworkModeTileService
 import dev.zax4r0.droidmode.ui.DroidModeTheme
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.QualityScoreRing
 import kotlinx.coroutines.launch
 
 class SmartNetworkDrawerActivity : ComponentActivity() {
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // If user long-pressed the manual NetworkModeTileService or DataSimTileService,
-        // route to NetworkModeDrawerActivity if they prefer, or show SmartNetworkDrawerContent
         val clickedComponent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent?.getParcelableExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName::class.java)
         } else {
@@ -142,7 +139,6 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -152,17 +148,17 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.TwoTone.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
+                ExpressiveIconBadge(
+                    icon = Icons.Rounded.AutoAwesome,
+                    isActive = isEnabled,
+                    size = 42.dp,
+                    iconSize = 22.dp,
+                    activePolygon = MaterialShapes.Sunny
                 )
                 Column {
                     Text(
                         text = "Smart Network Tray",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLargeEmphasized
                     )
                     Text(
                         text = status,
@@ -173,22 +169,22 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
             }
 
             IconButton(onClick = onDismiss) {
-                Icon(Icons.TwoTone.Close, contentDescription = "Close")
+                Icon(Icons.Rounded.Close, contentDescription = "Close")
             }
         }
 
-        // Master Engine Switch Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(22.dp),
             color = if (isEnabled) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.surfaceContainerLow
             },
             border = BorderStroke(
                 1.dp,
-                if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             )
         ) {
             Row(
@@ -201,8 +197,7 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Smart Network Engine",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMediumEmphasized
                     )
                     Text(
                         text = if (isEnabled) "Running in low-power background mode" else "Off • Tap to enable auto-switching",
@@ -217,7 +212,6 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
             }
         }
 
-        // Live Quality Pills (Wi-Fi + SIMs)
         if (wifiSnap != null || simSnaps.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -244,11 +238,10 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
             }
         }
 
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-        // Individual Feature Toggles
         TraySwitchRow(
-            icon = Icons.TwoTone.Wifi,
+            icon = Icons.Rounded.Wifi,
             title = "Smart Switch Wi-Fi & Mobile Data",
             subtitle = "Prefer Wi-Fi when healthy; auto-switch to Mobile Data when Wi-Fi is weak or dead",
             checked = autoWifiData,
@@ -256,7 +249,7 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
         )
 
         TraySwitchRow(
-            icon = Icons.TwoTone.CellTower,
+            icon = Icons.Rounded.CellTower,
             title = "Smart 5G / 4G Quality Switch",
             subtitle = "Drop congested 5G to 4G Only; auto-recover to 5G when signal clears",
             checked = auto5g4g,
@@ -264,19 +257,18 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
         )
 
         TraySwitchRow(
-            icon = Icons.TwoTone.SimCard,
+            icon = Icons.Rounded.SimCard,
             title = "Smart Dual-SIM Data Switch",
             subtitle = "Switch default data to the SIM with higher SINR/RSRQ quality",
             checked = autoSimSwitch,
             onCheckedChange = { SmartNetworkController.setAutoSimSwitchEnabled(context, it) }
         )
 
-        // Sensitivity Preset Row
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Engine Sensitivity",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = MaterialTheme.colorScheme.primary
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -292,14 +284,17 @@ fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
                     Button(
                         onClick = { SmartNetworkController.setSensitivityPreset(context, preset) },
                         colors = if (selected) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                            style = if (selected) {
+                                MaterialTheme.typography.labelMediumEmphasized
+                            } else {
+                                MaterialTheme.typography.labelMedium
+                            }
                         )
                     }
                 }
@@ -318,38 +313,32 @@ private fun QualityPillCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
-        Column(
+        Row(
             modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            QualityScoreRing(score = score, grade = grade, ringSize = 44.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelMediumEmphasized,
                     maxLines = 1
                 )
                 Text(
-                    text = "$score/100",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    text = subtitle,
+                    style = DroidModeTheme.text.packageId,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
             }
-            Text(
-                text = "$grade • $subtitle",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
         }
     }
 }
@@ -364,8 +353,12 @@ private fun TraySwitchRow(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        shape = RoundedCornerShape(20.dp),
+        color = if (checked) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
     ) {
         Row(
             modifier = Modifier
@@ -377,14 +370,13 @@ private fun TraySwitchRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.bodyMediumEmphasized
                 )
                 Text(
                     text = subtitle,

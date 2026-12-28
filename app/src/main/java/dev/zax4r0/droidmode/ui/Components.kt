@@ -1,6 +1,7 @@
 package dev.zax4r0.droidmode.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,27 +11,32 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.twotone.AutoAwesome
-import androidx.compose.material.icons.twotone.Close
-import androidx.compose.material.icons.twotone.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.zax4r0.droidmode.R
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
+import dev.zax4r0.droidmode.ui.components.StatusShape
 import dev.zax4r0.droidmode.utils.UpdateManager
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Widest single-pane content column on tablets and unfolded foldables, matching LibreWrist. */
+val SinglePaneMaxWidth = 680.dp
+
 @Composable
 fun PorterScaffold(
     title: String,
@@ -42,14 +48,19 @@ fun PorterScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
+    val isReadyBadge = titleBadge?.contains("Ready", ignoreCase = true) == true
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
                 title = {
                     Row(
@@ -64,57 +75,66 @@ fun PorterScaffold(
                             )
                         }
                         Column(Modifier.weight(1f)) {
-                            if (titleBadge == null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Text(
                                     text = title,
-                                    fontSize = 21.sp,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                            } else {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = title,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                        fontSize = 21.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                if (titleBadge != null) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                        color = if (isReadyBadge) {
+                                            DroidModeTheme.status.successContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.tertiaryContainer
+                                        },
+                                        contentColor = if (isReadyBadge) {
+                                            DroidModeTheme.status.onSuccessContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onTertiaryContainer
+                                        }
                                     ) {
                                         Text(
                                             titleBadge,
-                                            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall,
+                                            Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                            style = MaterialTheme.typography.labelSmallEmphasized,
                                             maxLines = 1
                                         )
                                     }
                                 }
                             }
-                            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            subtitle?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 },
                 navigationIcon = {
                     when {
                         onBack != null -> {
-                            IconButton(onClick = onBack) {
+                            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    Icons.AutoMirrored.Rounded.ArrowBack,
                                     stringResource(R.string.porter_navigate_back)
                                 )
                             }
                         }
                         onMenuClick != null -> {
-                            IconButton(onClick = onMenuClick) {
+                            IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
                                 Icon(
-                                    Icons.Filled.Menu,
+                                    Icons.Rounded.Menu,
                                     contentDescription = "Menu"
                                 )
                             }
@@ -126,18 +146,125 @@ fun PorterScaffold(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Top
                 )
             )
-        },
-        content = content
-    )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = SinglePaneMaxWidth)
+                    .fillMaxSize()
+            ) {
+                content(innerPadding)
+            }
+        }
+    }
+}
+
+/** Expressive container card used across DroidMode screens. */
+@Composable
+fun ExpressiveCard(
+    modifier: Modifier = Modifier,
+    isActive: Boolean = false,
+    containerColor: Color = if (isActive) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    },
+    borderColor: Color = if (isActive) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    },
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clip(shape).clickable(onClick = onClick) else Modifier),
+        shape = shape,
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+}
+
+/** Warning / permission callout card using fixed semantic status colors + expressive shape. */
+@Composable
+fun ExpressiveStatusBanner(
+    title: String,
+    summary: String,
+    status: ExpressiveStatus = ExpressiveStatus.Warning,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val statusColors = DroidModeTheme.status
+    val container = when (status) {
+        ExpressiveStatus.Success -> statusColors.successContainer
+        ExpressiveStatus.Warning -> statusColors.warningContainer
+        ExpressiveStatus.Error -> MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.secondaryContainer
+    }
+    val onContainer = when (status) {
+        ExpressiveStatus.Success -> statusColors.onSuccessContainer
+        ExpressiveStatus.Warning -> statusColors.onWarningContainer
+        ExpressiveStatus.Error -> MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val shape = RoundedCornerShape(24.dp)
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = container,
+        contentColor = onContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            StatusShape(status = status, size = 32.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    color = onContainer,
+                )
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onContainer.copy(alpha = 0.85f),
+                )
+            }
+        }
+    }
 }
 
 @Composable
 fun SettingsCategory(title: String) {
     Text(
         title,
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp),
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmall
+        style = MaterialTheme.typography.titleSmallEmphasized
     )
 }
 
@@ -164,7 +291,7 @@ fun PorterSearchBar(
         },
         leadingIcon = {
             Icon(
-                imageVector = Icons.TwoTone.Search,
+                imageVector = Icons.Rounded.Search,
                 contentDescription = "Search",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -173,7 +300,7 @@ fun PorterSearchBar(
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
-                        imageVector = Icons.TwoTone.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = "Clear search",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -181,11 +308,11 @@ fun PorterSearchBar(
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(24.dp),
+        shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedBorderColor = Color.Transparent,
             focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
         )
     )
@@ -224,6 +351,7 @@ fun SettingsSwitch(
         icon = icon,
         summary = summary,
         enabled = enabled,
+        isActive = checked,
         modifier = Modifier.toggleable(
             value = checked,
             enabled = enabled,
@@ -242,31 +370,73 @@ private fun SettingsRow(
     summary: String?,
     enabled: Boolean,
     modifier: Modifier,
+    isActive: Boolean = false,
     trailing: @Composable (() -> Unit)?
 ) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else .38f)
-    Row(
-        modifier = modifier
+    val shape = RoundedCornerShape(20.dp)
+    val contentAlpha = if (enabled) 1f else 0.38f
+
+    Surface(
+        modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 16.dp, vertical = 3.dp)
+            .clip(shape)
+            .then(modifier),
+        shape = shape,
+        color = if (isActive) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
     ) {
-        if (icon != null) {
-            Icon(icon, null, Modifier.size(24.dp), tint = color)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .38f)
-            )
-            summary?.takeIf { it.isNotEmpty() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = color)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (icon != null) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isActive) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            icon,
+                            null,
+                            Modifier.size(20.dp),
+                            tint = (if (isActive) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }).copy(alpha = contentAlpha)
+                        )
+                    }
+                }
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha)
+                )
+                summary?.takeIf { it.isNotEmpty() }?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
+                    )
+                }
+            }
+            trailing?.invoke()
         }
-        trailing?.invoke()
     }
 }
 
@@ -280,27 +450,60 @@ fun ChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 choices.forEachIndexed { index, choice ->
-                    Row(
-                        Modifier
+                    val isSelected = index == selected
+                    val rowShape = RoundedCornerShape(16.dp)
+                    Surface(
+                        shape = rowShape,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        } else {
+                            Color.Transparent
+                        },
+                        modifier = Modifier
                             .fillMaxWidth()
+                            .clip(rowShape)
                             .clickable { onSelect(index); onDismiss() }
-                            .padding(vertical = 12.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(selected = index == selected, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(choice, style = MaterialTheme.typography.bodyLarge)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp, horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = isSelected, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                choice,
+                                style = if (isSelected) {
+                                    MaterialTheme.typography.bodyLargeEmphasized
+                                } else {
+                                    MaterialTheme.typography.bodyLarge
+                                },
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
+            TextButton(onClick = onDismiss, shape = CircleShape) {
+                Text("Cancel", style = MaterialTheme.typography.labelLargeEmphasized)
             }
         }
     )
@@ -311,22 +514,30 @@ fun AboutDialog(
     onDismiss: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher),
                     contentDescription = null,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
                 )
                 Column {
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    Text("DroidMode", style = MaterialTheme.typography.titleLarge)
-                    Text("v${dev.zax4r0.droidmode.utils.UpdateManager.getCurrentVersion(context)} • by zax4r0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text("DroidMode", style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(
+                        "v${UpdateManager.getCurrentVersion(context)} • by zax4r0",
+                        style = DroidModeTheme.text.mono,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         },
@@ -338,33 +549,48 @@ fun AboutDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "DroidMode is an advanced Android utility suite featuring Caffeine keep-awake, per-SIM/eSIM 5G network locking, and custom animation scales control, built with Porter's design system and Jetpack Compose Material 3.",
+                    "DroidMode is an advanced Android utility suite featuring Caffeine keep-awake, per-SIM/eSIM 5G network locking, Smart Network switching, App Freezer, and animation scale controls, built with Jetpack Compose and Material 3 Expressive.",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Developer", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text("zax4r0", style = MaterialTheme.typography.bodyMedium)
-                    Text("Website: zax4r0.dev", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Developer",
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text("zax4r0", style = MaterialTheme.typography.bodyMediumEmphasized)
+                    Text(
+                        "zax4r0.dev",
+                        style = DroidModeTheme.text.mono,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Open Source", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Open Source",
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     Text("Released under the MIT License", style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onOpenUrl("https://github.com/zax4r0/essentialsx") }) {
+            Button(
+                onClick = { onOpenUrl("https://github.com/zax4r0/DroidMode") },
+                shape = CircleShape
+            ) {
                 Text("GitHub")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = CircleShape) {
                 Text("Close")
             }
         }
@@ -379,12 +605,15 @@ fun WhatsNewDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         icon = {
-            Icon(
-                imageVector = Icons.TwoTone.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
+            ExpressiveIconBadge(
+                icon = Icons.Rounded.AutoAwesome,
+                isActive = true,
+                size = 52.dp,
+                iconSize = 26.dp,
+                activePolygon = MaterialShapes.Sunny
             )
         },
         title = {
@@ -394,12 +623,11 @@ fun WhatsNewDialog(
             ) {
                 Text(
                     text = "What's New in v$versionName",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 )
                 Text(
                     text = "Updated & Ready • Key Highlights",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -413,14 +641,14 @@ fun WhatsNewDialog(
             ) {
                 items.forEach { item ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
@@ -428,21 +656,19 @@ fun WhatsNewDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = CircleShape,
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ) {
                                     Text(
                                         text = item.badge,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmallEmphasized
                                     )
                                 }
                                 Text(
                                     text = item.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleSmallEmphasized,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -459,12 +685,13 @@ fun WhatsNewDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
-                Text("Awesome, Let's Go!")
+                Text("Awesome, Let's Go!", style = MaterialTheme.typography.labelLargeEmphasized)
             }
         }
     )
 }
-
-

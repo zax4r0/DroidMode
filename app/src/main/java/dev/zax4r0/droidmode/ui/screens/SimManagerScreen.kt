@@ -9,18 +9,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -30,10 +30,14 @@ import dev.zax4r0.droidmode.features.network.NetworkModeController
 import dev.zax4r0.droidmode.features.network.NetworkModeController.SimFilter
 import dev.zax4r0.droidmode.features.network.NetworkModeTileService
 import dev.zax4r0.droidmode.ui.ChoiceDialog
+import dev.zax4r0.droidmode.ui.ExpressiveCard
+import dev.zax4r0.droidmode.ui.ExpressiveStatusBanner
 import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.PorterSearchBar
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.utils.QuickSettingsTileManager
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.launch
@@ -100,20 +104,25 @@ fun SimManagerScreen(
         LazyColumn(
             modifier = Modifier
                 .padding(padding)
-                .fillMaxSize()
+                .fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp)
         ) {
             if (!hasPorterPermission) {
                 item(key = "porter_warning") {
-                    SettingsItem(
+                    ExpressiveStatusBanner(
                         title = if (!isPorterRunning) "Porter is not running" else "Permission required",
-                        icon = Icons.TwoTone.Warning,
-                        summary = if (!isPorterRunning) "Start Porter to switch SIM network modes" else "Tap to grant Porter / Shizuku permission",
+                        summary = if (!isPorterRunning) {
+                            "Start Porter to switch SIM network modes"
+                        } else {
+                            "Tap to grant Porter / Shizuku permission"
+                        },
+                        status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
                         onClick = { ShizukuHelper.requestPermission() }
                     )
+                    Spacer(Modifier.height(8.dp))
                 }
             }
 
-            // Search bar & Filter Chips
             item(key = "search_and_filters") {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     PorterSearchBar(
@@ -137,6 +146,7 @@ fun SimManagerScreen(
                             val selected = selectedFilter == filter
                             FilterChip(
                                 selected = selected,
+                                shape = CircleShape,
                                 onClick = { selectedFilter = filter },
                                 label = {
                                     Text(
@@ -147,7 +157,7 @@ fun SimManagerScreen(
                                 leadingIcon = if (selected) {
                                     {
                                         Icon(
-                                            imageVector = Icons.TwoTone.Check,
+                                            imageVector = Icons.Rounded.Check,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -172,7 +182,7 @@ fun SimManagerScreen(
                 item(key = "empty_sims") {
                     SettingsItem(
                         title = "No SIM or eSIM detected",
-                        icon = Icons.TwoTone.SignalCellularOff,
+                        icon = Icons.Rounded.SignalCellularOff,
                         summary = if (hasPorterPermission) "Refreshing..." else "Grant Porter permission to query SIM & eSIM profiles",
                         onClick = {
                             scope.launch { NetworkModeController.refresh(context) }
@@ -183,7 +193,7 @@ fun SimManagerScreen(
                 item(key = "no_matches") {
                     SettingsItem(
                         title = "No matching SIM or eSIM profiles",
-                        icon = Icons.TwoTone.SearchOff,
+                        icon = Icons.Rounded.SearchOff,
                         summary = "Tap to clear search & filters",
                         onClick = {
                             searchQuery = ""
@@ -220,14 +230,15 @@ fun SimManagerScreen(
             item(key = "qs_network_tile") {
                 SettingsItem(
                     title = "Network & SIM Tile",
-                    icon = Icons.TwoTone.CellTower,
+                    icon = Icons.Rounded.CellTower,
                     summary = "Choose variant (Network Mode Drawer vs Data SIM Switcher)",
                     trailing = {
                         FilledTonalButton(
                             onClick = { showNetworkVariantDialog = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Add")
+                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = { showNetworkVariantDialog = true }
@@ -247,9 +258,10 @@ fun SimManagerScreen(
             actions = {
                 IconButton(
                     onClick = { scope.launch { NetworkModeController.refresh(context) } },
-                    enabled = !isNetworkLoading
+                    enabled = !isNetworkLoading,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.TwoTone.Refresh, contentDescription = "Refresh SIMs")
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh SIMs")
                 }
             }
         ) { padding ->
@@ -268,203 +280,176 @@ fun SimNetworkCard(
     onSelectMode: (NetworkModeController.NetworkMode) -> Unit,
     onSetDefaultData: (() -> Unit)? = null
 ) {
-    val cardAlpha = if (sim.isActive) 1f else 0.55f
-    val cardBorderColor = if (sim.isActive && sim.isDefaultData) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (sim.isActive) 0.5f else 0.25f)
-    }
+    val cardAlpha = if (sim.isActive) 1f else 0.58f
 
-    Surface(
+    ExpressiveCard(
         modifier = Modifier
-            .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .alpha(cardAlpha),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (sim.isActive) 0.45f else 0.22f),
-        border = BorderStroke(1.dp, cardBorderColor)
+        isActive = sim.isActive && sim.isDefaultData
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header: Icon + Name + Badges
+            ExpressiveIconBadge(
+                icon = if (sim.isActive) Icons.Rounded.SignalCellularAlt else Icons.Rounded.SimCard,
+                isActive = sim.isActive,
+                size = 40.dp,
+                iconSize = 20.dp,
+                activePolygon = MaterialShapes.Clover4Leaf
+            )
+
+            Text(
+                text = sim.displayName,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (sim.isActive) Icons.TwoTone.SignalCellularAlt else Icons.TwoTone.SimCard,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = if (sim.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Text(
-                    text = sim.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                // Badges
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    shape = CircleShape,
+                    color = if (sim.isEmbedded) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    contentColor = if (sim.isEmbedded) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 ) {
-                    if (sim.isEmbedded) {
+                    Text(
+                        if (sim.isEmbedded) "eSIM" else "SIM",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmallEmphasized
+                    )
+                }
+
+                if (sim.isActive) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    ) {
+                        Text(
+                            "Slot ${sim.slotIndex + 1}",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmallEmphasized
+                        )
+                    }
+                    if (sim.isDefaultData) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ) {
                             Text(
-                                "eSIM",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall
+                                "Data",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmallEmphasized
                             )
                         }
-                    } else {
+                    } else if (onSetDefaultData != null && enabled) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable(onClick = onSetDefaultData)
                         ) {
                             Text(
-                                "SIM",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall
+                                "Use Data",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmallEmphasized
                             )
                         }
                     }
-
-                    if (sim.isActive) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ) {
-                            Text(
-                                "Slot ${sim.slotIndex + 1}",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                        if (sim.isDefaultData) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ) {
-                                Text(
-                                    "Data",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        } else if (onSetDefaultData != null && enabled) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                contentColor = MaterialTheme.colorScheme.primary,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                                modifier = Modifier.clickable(onClick = onSetDefaultData)
-                            ) {
-                                Text(
-                                    "Use Data",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.outline
-                        ) {
-                            Text(
-                                "Inactive",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                } else {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.outline
+                    ) {
+                        Text(
+                            "Inactive",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(6.dp))
+        val statusText = if (sim.isActive) {
+            val carrier = if (sim.carrierName.isNotBlank() && !sim.carrierName.equals(sim.displayName, ignoreCase = true)) {
+                " • ${sim.carrierName}"
+            } else ""
+            "Current: ${sim.currentMode.displayName}$carrier"
+        } else {
+            val carrier = if (sim.carrierName.isNotBlank() && !sim.carrierName.equals(sim.displayName, ignoreCase = true)) {
+                " (${sim.carrierName})"
+            } else ""
+            if (sim.isEmbedded) "Inactive eSIM profile$carrier" else "Inactive physical SIM$carrier"
+        }
 
-            // Subtitle status
-            val statusText = if (sim.isActive) {
-                val carrier = if (sim.carrierName.isNotBlank() && !sim.carrierName.equals(sim.displayName, ignoreCase = true)) {
-                    " • ${sim.carrierName}"
-                } else ""
-                "Current: ${sim.currentMode.displayName}$carrier"
-            } else {
-                val carrier = if (sim.carrierName.isNotBlank() && !sim.carrierName.equals(sim.displayName, ignoreCase = true)) {
-                    " (${sim.carrierName})"
-                } else ""
-                if (sim.isEmbedded) "Inactive eSIM profile$carrier" else "Inactive physical SIM$carrier"
-            }
+        Text(
+            text = statusText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (sim.isActive) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val modes = listOf(
+                    NetworkModeController.NetworkMode.MODE_NR_ONLY to "5G Only",
+                    NetworkModeController.NetworkMode.MODE_LTE_ONLY to "4G Only",
+                    NetworkModeController.NetworkMode.MODE_5G_PREF to "5G Auto"
+                )
 
-            if (sim.isActive) {
-                Spacer(modifier = Modifier.height(10.dp))
+                modes.forEach { (mode, label) ->
+                    val isSelected = sim.isActive && (sim.currentMode == mode)
+                    val buttonEnabled = sim.isActive && enabled && !isLoading
 
-                // Buttons: 5G Only, 4G Only, 5G Auto
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val modes = listOf(
-                        NetworkModeController.NetworkMode.MODE_NR_ONLY to "5G Only",
-                        NetworkModeController.NetworkMode.MODE_LTE_ONLY to "4G Only",
-                        NetworkModeController.NetworkMode.MODE_5G_PREF to "5G Auto"
-                    )
-
-                    modes.forEach { (mode, label) ->
-                        val isSelected = sim.isActive && (sim.currentMode == mode)
-                        val buttonEnabled = sim.isActive && enabled && !isLoading
-
-                        if (isSelected) {
-                            Button(
-                                onClick = { onSelectMode(mode) },
-                                enabled = buttonEnabled,
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
-                                )
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = { onSelectMode(mode) },
-                                enabled = buttonEnabled,
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1
-                                )
-                            }
+                    if (isSelected) {
+                        Button(
+                            onClick = { onSelectMode(mode) },
+                            enabled = buttonEnabled,
+                            shape = CircleShape,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMediumEmphasized,
+                                maxLines = 1
+                            )
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onSelectMode(mode) },
+                            enabled = buttonEnabled,
+                            shape = CircleShape,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1
+                            )
                         }
                     }
                 }

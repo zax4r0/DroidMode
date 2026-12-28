@@ -7,15 +7,16 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.*
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.R
@@ -25,8 +26,8 @@ import dev.zax4r0.droidmode.features.network.DataSimTileService
 import dev.zax4r0.droidmode.features.network.NetworkModeTileService
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkController
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkTileService
-import dev.zax4r0.droidmode.features.widgets.CaffeineWidgetProvider
 import dev.zax4r0.droidmode.features.widgets.AppFreezerWidgetProvider
+import dev.zax4r0.droidmode.features.widgets.CaffeineWidgetProvider
 import dev.zax4r0.droidmode.features.widgets.DroidModeBarWidgetProvider
 import dev.zax4r0.droidmode.features.widgets.DroidModeWidgetsUpdater
 import dev.zax4r0.droidmode.features.widgets.NetworkSimWidgetProvider
@@ -34,10 +35,16 @@ import dev.zax4r0.droidmode.features.widgets.SmartNetworkWidgetProvider
 import dev.zax4r0.droidmode.features.widgets.WifiPriorityWidgetProvider
 import dev.zax4r0.droidmode.ui.AboutDialog
 import dev.zax4r0.droidmode.ui.ChoiceDialog
+import dev.zax4r0.droidmode.ui.DroidModeTheme
 import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
 import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
+import dev.zax4r0.droidmode.ui.components.StatusShape
+import dev.zax4r0.droidmode.ui.components.WavyDownloadProgress
 import dev.zax4r0.droidmode.utils.QuickSettingsTileManager
 import dev.zax4r0.droidmode.utils.SettingsHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
@@ -188,18 +195,21 @@ fun SettingsScreen(
         val isReadyToInstall = (downloadState as? UpdateManager.DownloadState.ReadyToInstall)?.versionName == update.versionName
         AlertDialog(
             onDismissRequest = { showUpdateDialog = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             icon = {
-                Icon(
-                    Icons.TwoTone.SystemUpdate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                ExpressiveIconBadge(
+                    icon = Icons.Rounded.SystemUpdate,
+                    isActive = true,
+                    size = 52.dp,
+                    iconSize = 26.dp,
+                    activePolygon = MaterialShapes.Sunny
                 )
             },
             title = {
                 Text(
                     "Update Available: v${update.versionName}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 )
             },
             text = {
@@ -212,34 +222,30 @@ fun SettingsScreen(
                     if (update.releaseTitle.isNotBlank()) {
                         Text(
                             update.releaseTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleSmallEmphasized
                         )
                     }
                     if (update.releaseNotes.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = update.releaseNotes,
                                 style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(12.dp)
+                                modifier = Modifier.padding(14.dp)
                             )
                         }
                     }
 
                     when (val state = downloadState) {
                         is UpdateManager.DownloadState.Downloading -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                LinearProgressIndicator(
-                                    progress = { state.progress.toFloat() / 100f },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                WavyDownloadProgress(progress = state.progress.toFloat() / 100f)
                                 Text(
                                     UpdateManager.formatDownloadStatus(state),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = DroidModeTheme.text.mono,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -258,11 +264,14 @@ fun SettingsScreen(
             confirmButton = {
                 when {
                     isReadyToInstall -> {
-                        Button(onClick = {
-                            showUpdateDialog = false
-                            UpdateManager.installDownloadedUpdate(context)
-                        }) {
-                            Text("Install Now")
+                        Button(
+                            onClick = {
+                                showUpdateDialog = false
+                                UpdateManager.installDownloadedUpdate(context)
+                            },
+                            shape = CircleShape
+                        ) {
+                            Text("Install Now", style = MaterialTheme.typography.labelLargeEmphasized)
                         }
                     }
                     update.downloadUrl != null -> {
@@ -276,20 +285,30 @@ fun SettingsScreen(
                                     }
                                 )
                             },
-                            enabled = !isDownloading
+                            enabled = !isDownloading,
+                            shape = CircleShape
                         ) {
-                            Text(if (isDownloading) "Downloading in BG..." else "Download & Install")
+                            Text(
+                                if (isDownloading) "Downloading in BG..." else "Download & Install",
+                                style = MaterialTheme.typography.labelLargeEmphasized
+                            )
                         }
                     }
                     else -> {
-                        Button(onClick = { openUrl(update.htmlUrl) }) {
-                            Text("View on GitHub")
+                        Button(
+                            onClick = { openUrl(update.htmlUrl) },
+                            shape = CircleShape
+                        ) {
+                            Text("View on GitHub", style = MaterialTheme.typography.labelLargeEmphasized)
                         }
                     }
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { showUpdateDialog = false }) {
+                OutlinedButton(
+                    onClick = { showUpdateDialog = false },
+                    shape = CircleShape
+                ) {
                     Text(if (isDownloading) "Hide (Keep Downloading)" else "Later")
                 }
             }
@@ -306,7 +325,6 @@ fun SettingsScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            // ================= OTA UPDATES =================
             item(key = "cat_updates") {
                 SettingsCategory("Software Updates (OTA)")
             }
@@ -331,34 +349,32 @@ fun SettingsScreen(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     SettingsItem(
                         title = "Check for Updates",
-                        icon = Icons.TwoTone.SystemUpdate,
+                        icon = Icons.Rounded.SystemUpdate,
                         summary = updateSummary,
                         trailing = {
                             when (val state = downloadState) {
                                 is UpdateManager.DownloadState.Downloading -> {
-                                    CircularProgressIndicator(
-                                        progress = { state.progress.toFloat() / 100f },
-                                        modifier = Modifier.size(22.dp),
-                                        strokeWidth = 2.5.dp
+                                    Text(
+                                        "${state.progress}%",
+                                        style = DroidModeTheme.text.metric,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 is UpdateManager.DownloadState.Installing -> {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(22.dp),
-                                        strokeWidth = 2.5.dp
-                                    )
+                                    ExpressiveLoadingSpinner(size = 24.dp)
                                 }
                                 is UpdateManager.DownloadState.ReadyToInstall -> {
                                     Button(
                                         onClick = { UpdateManager.installDownloadedUpdate(context) },
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                                     ) {
-                                        Text("Install")
+                                        Text("Install", style = MaterialTheme.typography.labelMediumEmphasized)
                                     }
                                 }
                                 else -> {
                                     if (isCheckingUpdate) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                        ExpressiveLoadingSpinner(size = 24.dp)
                                     } else {
                                         FilledTonalButton(
                                             onClick = {
@@ -381,9 +397,13 @@ fun SettingsScreen(
                                                     }
                                                 }
                                             },
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                            shape = CircleShape,
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                                         ) {
-                                            Text(if (availableUpdate?.isUpdateAvailable == true) "Update" else "Check")
+                                            Text(
+                                                if (availableUpdate?.isUpdateAvailable == true) "Update" else "Check",
+                                                style = MaterialTheme.typography.labelMediumEmphasized
+                                            )
                                         }
                                     }
                                 }
@@ -419,11 +439,9 @@ fun SettingsScreen(
 
                     val dl = downloadState
                     if (dl is UpdateManager.DownloadState.Downloading) {
-                        LinearProgressIndicator(
-                            progress = { dl.progress.toFloat() / 100f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 2.dp)
+                        WavyDownloadProgress(
+                            progress = dl.progress.toFloat() / 100f,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -432,7 +450,7 @@ fun SettingsScreen(
             item(key = "beta_optin") {
                 SettingsSwitch(
                     title = "Receive Pre-Release (Beta) Updates",
-                    icon = Icons.TwoTone.Science,
+                    icon = Icons.Rounded.Science,
                     checked = includePreReleases,
                     summary = if (includePreReleases) {
                         "Opted in • OTA checks both beta pre-releases and stable releases"
@@ -446,13 +464,12 @@ fun SettingsScreen(
             item(key = "whats_new") {
                 SettingsItem(
                     title = "What's New in v${UpdateManager.getCurrentVersion(context)}",
-                    icon = Icons.TwoTone.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     summary = "View changelog & new features in this release",
                     onClick = { UpdateManager.openWhatsNew() }
                 )
             }
 
-            // ================= POWER TOOLS =================
             item(key = "cat_power_tools") {
                 SettingsCategory("Power Tools")
             }
@@ -460,13 +477,12 @@ fun SettingsScreen(
             item(key = "tool_animator") {
                 SettingsItem(
                     title = "System Speed & Animation Scales",
-                    icon = Icons.TwoTone.Speed,
+                    icon = Icons.Rounded.Speed,
                     summary = "Configure Window, Transition, Duration scales with Live Motion Sandbox",
                     onClick = { showAnimatorScreen = true }
                 )
             }
 
-            // ================= QUICK TILES =================
             item(key = "cat_tiles") {
                 SettingsCategory("Quick Settings Tiles")
             }
@@ -474,14 +490,15 @@ fun SettingsScreen(
             item(key = "tile_caffeine") {
                 SettingsItem(
                     title = "Caffeine Tile",
-                    icon = Icons.TwoTone.LocalCafe,
+                    icon = Icons.Rounded.LocalCafe,
                     summary = "Choose variant (Toggle vs Cycle) • Appends to end of QS panel",
                     trailing = {
                         FilledTonalButton(
                             onClick = { showCaffeineVariantDialog = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Add")
+                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = { showCaffeineVariantDialog = true }
@@ -491,14 +508,15 @@ fun SettingsScreen(
             item(key = "tile_smart_net") {
                 SettingsItem(
                     title = "Smart Network Tile",
-                    icon = Icons.TwoTone.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     summary = "Tap to toggle or open tray • Hold tile to open Smart Wi-Fi/Data/5G Tray",
                     trailing = {
                         FilledTonalButton(
                             onClick = { showSmartNetTileDialog = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Add")
+                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = { showSmartNetTileDialog = true }
@@ -508,14 +526,15 @@ fun SettingsScreen(
             item(key = "tile_network") {
                 SettingsItem(
                     title = "Network & SIM Tile",
-                    icon = Icons.TwoTone.CellTower,
+                    icon = Icons.Rounded.CellTower,
                     summary = "Choose variant (Network Drawer vs Data SIM) • Appends to end of QS panel",
                     trailing = {
                         FilledTonalButton(
                             onClick = { showNetworkVariantDialog = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Add")
+                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = { showNetworkVariantDialog = true }
@@ -525,21 +544,21 @@ fun SettingsScreen(
             item(key = "tile_animator") {
                 SettingsItem(
                     title = "Animation Speed Tile",
-                    icon = Icons.TwoTone.Speed,
+                    icon = Icons.Rounded.Speed,
                     summary = "Choose variant (Speed Boost vs Off) • Appends to end of QS panel",
                     trailing = {
                         FilledTonalButton(
                             onClick = { showAnimatorVariantDialog = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Add")
+                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = { showAnimatorVariantDialog = true }
                 )
             }
 
-            // ================= HOME SCREEN WIDGETS =================
             item(key = "cat_widgets") {
                 SettingsCategory("Home Screen Widgets")
             }
@@ -547,7 +566,7 @@ fun SettingsScreen(
             item(key = "widget_control_bar") {
                 SettingsItem(
                     title = "DroidMode 4×1 Control Bar",
-                    icon = Icons.TwoTone.Widgets,
+                    icon = Icons.Rounded.Widgets,
                     summary = "All-in-one dock: Caffeine, Smart Net, 5G/SIM Drawer & Wi-Fi Priority",
                     trailing = {
                         FilledTonalButton(
@@ -558,9 +577,10 @@ fun SettingsScreen(
                                     "DroidMode 4×1 Control Bar"
                                 )
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Pin")
+                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = {
@@ -576,7 +596,7 @@ fun SettingsScreen(
             item(key = "widget_caffeine") {
                 SettingsItem(
                     title = "Caffeine Widget (2×1)",
-                    icon = Icons.TwoTone.LocalCafe,
+                    icon = Icons.Rounded.LocalCafe,
                     summary = "Tap card to toggle Awake • Tap badge to cycle 5m / 10m / 30m / 1h / ∞",
                     trailing = {
                         FilledTonalButton(
@@ -587,9 +607,10 @@ fun SettingsScreen(
                                     "Caffeine Widget"
                                 )
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Pin")
+                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = {
@@ -605,7 +626,7 @@ fun SettingsScreen(
             item(key = "widget_app_freezer") {
                 SettingsItem(
                     title = "App Freezer Widget (2×1)",
-                    icon = Icons.TwoTone.AcUnit,
+                    icon = Icons.Rounded.AcUnit,
                     summary = "One tap freezes all selected apps; tap again when all are frozen to unfreeze them",
                     trailing = {
                         FilledTonalButton(
@@ -616,8 +637,11 @@ fun SettingsScreen(
                                     "App Freezer Widget"
                                 )
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                        ) { Text("Pin") }
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                        }
                     },
                     onClick = {
                         DroidModeWidgetsUpdater.requestPinWidget(
@@ -632,7 +656,7 @@ fun SettingsScreen(
             item(key = "widget_smart_net") {
                 SettingsItem(
                     title = "Smart Network Widget (2×1)",
-                    icon = Icons.TwoTone.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     summary = "Tap card to toggle engine • Tap Tray badge to open Smart Network Drawer",
                     trailing = {
                         FilledTonalButton(
@@ -643,9 +667,10 @@ fun SettingsScreen(
                                     "Smart Network Widget"
                                 )
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Pin")
+                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = {
@@ -661,7 +686,7 @@ fun SettingsScreen(
             item(key = "widget_network_sim") {
                 SettingsItem(
                     title = "Network & Data SIM Widget (2×1)",
-                    icon = Icons.TwoTone.CellTower,
+                    icon = Icons.Rounded.CellTower,
                     summary = "Tap card for 5G/4G Mode Drawer • Tap SIM Switch badge to change Data SIM",
                     trailing = {
                         FilledTonalButton(
@@ -672,9 +697,10 @@ fun SettingsScreen(
                                     "Network & Data SIM Widget"
                                 )
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Pin")
+                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = {
@@ -690,7 +716,7 @@ fun SettingsScreen(
             item(key = "widget_wifi_priority") {
                 SettingsItem(
                     title = "Wi-Fi Priority Widget (2×1)",
-                    icon = Icons.TwoTone.Wifi,
+                    icon = Icons.Rounded.Wifi,
                     summary = "Tap card to toggle auto-switch • Tap Switch badge for #1 Wi-Fi in range",
                     trailing = {
                         FilledTonalButton(
@@ -701,9 +727,10 @@ fun SettingsScreen(
                                     "Wi-Fi Priority Widget"
                                 )
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
-                            Text("Pin")
+                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
                         }
                     },
                     onClick = {
@@ -716,7 +743,6 @@ fun SettingsScreen(
                 )
             }
 
-            // ================= PERMISSIONS =================
             item(key = "cat_permissions") {
                 SettingsCategory("System Permissions & Privileges")
             }
@@ -724,11 +750,21 @@ fun SettingsScreen(
             item(key = "perm_shizuku") {
                 SettingsItem(
                     title = "Porter / Shizuku Service",
-                    icon = if (hasPorterPermission) Icons.TwoTone.VerifiedUser else Icons.TwoTone.Warning,
+                    icon = Icons.Rounded.VerifiedUser,
                     summary = when {
                         hasPorterPermission -> "Granted & Running • Full telephony & Wi-Fi control active"
                         isPorterRunning -> "Running • Tap to grant permission"
                         else -> "Not running • Start Porter / Shizuku for privileged controls"
+                    },
+                    trailing = {
+                        StatusShape(
+                            status = when {
+                                hasPorterPermission -> ExpressiveStatus.Success
+                                isPorterRunning -> ExpressiveStatus.Warning
+                                else -> ExpressiveStatus.Error
+                            },
+                            size = 28.dp
+                        )
                     },
                     onClick = {
                         if (!hasPorterPermission) ShizukuHelper.requestPermission()
@@ -740,17 +776,26 @@ fun SettingsScreen(
             item(key = "perm_write_secure") {
                 SettingsItem(
                     title = "Write Secure Settings",
-                    icon = if (hasWriteSecure || hasPorterPermission) Icons.TwoTone.CheckCircle else Icons.TwoTone.Info,
+                    icon = Icons.Rounded.Security,
                     summary = if (hasWriteSecure || hasPorterPermission) {
                         "Active • System animation scales unlocked"
                     } else {
                         "Not granted • Grant Porter permission to auto-unlock"
                     },
+                    trailing = {
+                        StatusShape(
+                            status = if (hasWriteSecure || hasPorterPermission) {
+                                ExpressiveStatus.Success
+                            } else {
+                                ExpressiveStatus.Warning
+                            },
+                            size = 28.dp
+                        )
+                    },
                     onClick = { ShizukuHelper.updateState() }
                 )
             }
 
-            // ================= ABOUT & DEVELOPER =================
             item(key = "cat_about") {
                 SettingsCategory("About & Open Source")
             }
@@ -758,7 +803,7 @@ fun SettingsScreen(
             item(key = "about_app") {
                 SettingsItem(
                     title = "DroidMode v${UpdateManager.getCurrentVersion(context)}",
-                    icon = Icons.TwoTone.Info,
+                    icon = Icons.Rounded.Info,
                     summary = "Advanced Android utility suite • Tap for details",
                     onClick = { showAboutDialog = true }
                 )
@@ -767,7 +812,7 @@ fun SettingsScreen(
             item(key = "about_dev") {
                 SettingsItem(
                     title = "Developer: zax4r0",
-                    icon = Icons.TwoTone.Person,
+                    icon = Icons.Rounded.Person,
                     summary = "github.com/zax4r0 • zax4r0.dev",
                     onClick = { openUrl("https://github.com/zax4r0") }
                 )
@@ -776,16 +821,16 @@ fun SettingsScreen(
             item(key = "about_repo") {
                 SettingsItem(
                     title = "GitHub Repository",
-                    icon = Icons.TwoTone.Code,
-                    summary = "github.com/zax4r0/essentialsx",
-                    onClick = { openUrl("https://github.com/zax4r0/essentialsx") }
+                    icon = Icons.Rounded.Code,
+                    summary = "github.com/zax4r0/DroidMode",
+                    onClick = { openUrl("https://github.com/zax4r0/DroidMode") }
                 )
             }
 
             item(key = "about_license") {
                 SettingsItem(
                     title = "License",
-                    icon = Icons.TwoTone.Article,
+                    icon = Icons.AutoMirrored.Rounded.Article,
                     summary = "MIT Open Source License",
                     onClick = { openUrl("https://opensource.org/licenses/MIT") }
                 )

@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,18 +20,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.zax4r0.droidmode.R
 import dev.zax4r0.droidmode.features.wifi.WifiPriorityController
+import dev.zax4r0.droidmode.ui.ExpressiveStatusBanner
 import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.PorterSearchBar
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
 import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,17 +46,14 @@ fun WifiPriorityScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Shizuku / Porter states
     val isPorterRunning by ShizukuHelper.isAvailable.collectAsState()
     val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
 
-    // Wi-Fi states
     val networks by WifiPriorityController.networks.collectAsState()
     val inRange by WifiPriorityController.inRange.collectAsState()
     val connectedSsid by WifiPriorityController.connectedSsid.collectAsState()
     val isEnabled by WifiPriorityController.isEnabled.collectAsState()
 
-    // Search & filter state
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var onlyInRange by rememberSaveable { mutableStateOf(false) }
     val isFiltering = searchQuery.isNotBlank() || onlyInRange
@@ -68,7 +67,6 @@ fun WifiPriorityScreen(
         )
     }
 
-    // Drag-to-reorder state
     val listState = rememberLazyListState()
     var draggingSsid by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -89,12 +87,10 @@ fun WifiPriorityScreen(
         }
     }
 
-    // Swap the dragged row with the row its centre is over.
     fun checkSwap() {
         val key = draggingSsid ?: return
         val visible = listState.layoutInfo.visibleItemsInfo
         val dragged = visible.firstOrNull { it.key == key } ?: return
-        // The layout still shows the row where it was before the last swap: wait for it to catch up.
         if (dragged.offset == lastSwapOffset) return
         val centre = dragged.offset + dragOffset + dragged.size / 2f
         val target = visible.firstOrNull { item ->
@@ -119,7 +115,6 @@ fun WifiPriorityScreen(
         }
     }
 
-    // Scroll the list while a row is held near the top or bottom edge.
     LaunchedEffect(draggingSsid) {
         while (draggingSsid != null) {
             val info = listState.layoutInfo
@@ -147,9 +142,10 @@ fun WifiPriorityScreen(
         actions = {
             IconButton(
                 onClick = { scope.launch { WifiPriorityController.refresh(scan = true) } },
-                enabled = hasPorterPermission
+                enabled = hasPorterPermission,
+                modifier = Modifier.size(48.dp)
             ) {
-                Icon(Icons.TwoTone.Refresh, contentDescription = "Refresh")
+                Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
             }
         }
     ) { padding ->
@@ -159,27 +155,30 @@ fun WifiPriorityScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-
-            // ================= AUTO-SWITCH =================
             item(key = "category_switch") {
                 SettingsCategory(stringResource(R.string.wifi_priority_title))
             }
 
             if (!hasPorterPermission) {
                 item(key = "porter_warning") {
-                    SettingsItem(
+                    ExpressiveStatusBanner(
                         title = if (!isPorterRunning) "Porter is not running" else "Permission required",
-                        icon = Icons.TwoTone.Warning,
-                        summary = if (!isPorterRunning) "Start Porter to switch Wi-Fi networks" else "Tap to grant Porter / Shizuku permission",
+                        summary = if (!isPorterRunning) {
+                            "Start Porter to switch Wi-Fi networks"
+                        } else {
+                            "Tap to grant Porter / Shizuku permission"
+                        },
+                        status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
                         onClick = { ShizukuHelper.requestPermission() }
                     )
+                    Spacer(Modifier.height(8.dp))
                 }
             }
 
             item(key = "switch") {
                 SettingsSwitch(
                     title = "Auto-switch by priority",
-                    icon = Icons.TwoTone.Wifi,
+                    icon = Icons.Rounded.Wifi,
                     checked = isEnabled,
                     summary = if (isEnabled) {
                         "Connects to the highest saved network in range"
@@ -191,7 +190,6 @@ fun WifiPriorityScreen(
                 )
             }
 
-            // ================= SEARCH & FILTERS =================
             item(key = "search_bar") {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     PorterSearchBar(
@@ -213,6 +211,7 @@ fun WifiPriorityScreen(
                     ) {
                         FilterChip(
                             selected = !onlyInRange,
+                            shape = CircleShape,
                             onClick = { onlyInRange = false },
                             label = {
                                 Text(
@@ -223,7 +222,7 @@ fun WifiPriorityScreen(
                             leadingIcon = if (!onlyInRange) {
                                 {
                                     Icon(
-                                        imageVector = Icons.TwoTone.Check,
+                                        imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -233,6 +232,7 @@ fun WifiPriorityScreen(
 
                         FilterChip(
                             selected = onlyInRange,
+                            shape = CircleShape,
                             onClick = { onlyInRange = !onlyInRange },
                             label = {
                                 Text(
@@ -243,7 +243,7 @@ fun WifiPriorityScreen(
                             leadingIcon = if (onlyInRange) {
                                 {
                                     Icon(
-                                        imageVector = Icons.TwoTone.Check,
+                                        imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -254,7 +254,6 @@ fun WifiPriorityScreen(
                 }
             }
 
-            // ================= CONNECTED HERO CARD =================
             if (!connectedSsid.isNullOrBlank()) {
                 item(key = "connected_hero") {
                     val rank = remember(networks, connectedSsid) {
@@ -264,10 +263,10 @@ fun WifiPriorityScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
                     ) {
                         Row(
                             modifier = Modifier
@@ -276,48 +275,41 @@ fun WifiPriorityScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.TwoTone.Wifi,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
+                            ExpressiveIconBadge(
+                                icon = Icons.Rounded.Wifi,
+                                isActive = true,
+                                size = 48.dp,
+                                iconSize = 24.dp,
+                                activePolygon = MaterialShapes.Cookie12Sided,
+                                activeContainerColor = MaterialTheme.colorScheme.primary,
+                                activeContentColor = MaterialTheme.colorScheme.onPrimary
+                            )
 
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
                                         text = "Connected Now",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.labelMediumEmphasized,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                     Surface(
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                                     ) {
                                         Text(
                                             text = "Priority $rank",
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold
+                                            style = MaterialTheme.typography.labelSmallEmphasized,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     }
                                 }
                                 Text(
                                     text = connectedSsid!!,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -327,7 +319,6 @@ fun WifiPriorityScreen(
                 }
             }
 
-            // ================= SAVED NETWORKS =================
             item(key = "category_networks") {
                 val label = if (isFiltering) {
                     "Showing ${filteredNetworks.size} of ${networks.size} • Tap promote to connect"
@@ -341,7 +332,7 @@ fun WifiPriorityScreen(
                 item(key = "empty") {
                     SettingsItem(
                         title = "No saved networks",
-                        icon = Icons.TwoTone.WifiOff,
+                        icon = Icons.Rounded.WifiOff,
                         summary = if (hasPorterPermission) "Refreshing..." else "Grant Porter permission to read saved networks",
                         onClick = { scope.launch { WifiPriorityController.refresh() } }
                     )
@@ -350,7 +341,7 @@ fun WifiPriorityScreen(
                 item(key = "no_matches") {
                     SettingsItem(
                         title = "No matching Wi-Fi networks",
-                        icon = Icons.TwoTone.SearchOff,
+                        icon = Icons.Rounded.SearchOff,
                         summary = "Tap to clear search & filters",
                         onClick = {
                             searchQuery = ""
@@ -428,7 +419,7 @@ private fun WifiNetworkCard(
     val borderColor = if (isConnected) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
     } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     }
     val status = when {
         isConnected -> "Connected"
@@ -439,30 +430,34 @@ private fun WifiNetworkCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = if (isConnected) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+                .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = if (isConnected || isInRange) Icons.TwoTone.Wifi else Icons.TwoTone.WifiOff,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = if (isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            ExpressiveIconBadge(
+                icon = if (isConnected || isInRange) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
+                isActive = isConnected,
+                size = 38.dp,
+                iconSize = 18.dp,
+                activePolygon = MaterialShapes.Cookie9Sided
             )
 
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = ssid,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -476,10 +471,10 @@ private fun WifiNetworkCard(
             if (onPromoteToTop != null) {
                 IconButton(
                     onClick = onPromoteToTop,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.TwoTone.VerticalAlignTop,
+                        imageVector = Icons.Rounded.VerticalAlignTop,
                         contentDescription = "Promote to Priority #1 and connect",
                         modifier = Modifier.size(20.dp),
                         tint = if (isInRange) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -493,9 +488,9 @@ private fun WifiNetworkCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.TwoTone.DragHandle,
+                        imageVector = Icons.Rounded.DragHandle,
                         contentDescription = "Drag to reorder",
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

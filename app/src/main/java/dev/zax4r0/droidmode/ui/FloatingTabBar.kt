@@ -27,8 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
 
 data class FloatingTab(val label: String, val icon: ImageVector)
 
@@ -42,6 +42,7 @@ fun FloatingTabBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = LocalReducedMotion.current
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -50,7 +51,7 @@ fun FloatingTabBar(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 4.dp,
         shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier
@@ -63,6 +64,7 @@ fun FloatingTabBar(
                 val selected = index == selectedIndex
                 val container by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                     label = "tabContainer"
                 )
                 val content = if (selected) {
@@ -87,14 +89,13 @@ fun FloatingTabBar(
                     )
                     AnimatedVisibility(
                         visible = selected,
-                        enter = expandHorizontally() + fadeIn(),
-                        exit = shrinkHorizontally() + fadeOut()
+                        enter = if (reducedMotion) fadeIn() else expandHorizontally() + fadeIn(),
+                        exit = if (reducedMotion) fadeOut() else shrinkHorizontally() + fadeOut()
                     ) {
                         Text(
                             tab.label,
                             modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
                             color = content,
                             maxLines = 1
                         )

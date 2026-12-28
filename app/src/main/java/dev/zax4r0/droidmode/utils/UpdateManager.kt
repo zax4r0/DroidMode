@@ -40,8 +40,8 @@ object UpdateManager {
     private const val CHANNEL_ID = "droidmode_ota_update_channel"
     private const val NOTIFICATION_ID = 2004
 
-    private const val GITHUB_LATEST_URL = "https://api.github.com/repos/zax4r0/essentialsx/releases/latest"
-    private const val GITHUB_RELEASES_LIST_URL = "https://api.github.com/repos/zax4r0/essentialsx/releases?per_page=10"
+    private const val GITHUB_LATEST_URL = "https://api.github.com/repos/zax4r0/DroidMode/releases/latest"
+    private const val GITHUB_RELEASES_LIST_URL = "https://api.github.com/repos/zax4r0/DroidMode/releases?per_page=10"
 
     // Process-level scope so background downloads survive tab switches, dialog dismissal, and app backgrounding
     private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -147,29 +147,24 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
-            badge = "Full App UI/UX",
-            title = "First-Class Freezer Tab & Unified Cellular Hub",
-            description = "App Freezer is now elevated to a dedicated 1-tap bottom tab. SIM Manager and Smart Network Engine are unified into an intuitive Cellular Hub with instant sub-tab switching."
+            badge = "M3 Expressive",
+            title = "Material 3 Expressive Redesign Across Every Screen",
+            description = "DroidMode now uses Material 3 Expressive with expressive spring motion, Roboto Flex emphasized typography, and Roboto Mono readouts for package IDs, RF metrics, and scale values."
         ),
         WhatsNewItem(
-            badge = "Home Cockpit",
-            title = "Instant 1-Tap Freeze & Thaw Action Cards",
-            description = "Home Dashboard now features direct 'Freeze All' and 'Thaw All' buttons right on the Bento card, plus live counts and Shizuku status."
+            badge = "Expressive Shapes",
+            title = "Morphing Badges & Semantic Status Indicators",
+            description = "Feature icons morph into Material 3 Expressive polygons when active, and permission or connection states pair distinct shapes with fixed semantic colors."
         ),
         WhatsNewItem(
-            badge = "Wi-Fi Priority",
-            title = "Connected Wi-Fi Hero Card & Radar",
-            description = "New Hero card at the top of Wi-Fi Priority showing currently connected network, priority rank, and instant in-range nearby radar."
+            badge = "Wavy Progress",
+            title = "Wavy Progress Bars & Live Quality Gauges",
+            description = "Software updates use expressive wavy progress bars, and Smart Network telemetry displays live circular wavy score gauges for Wi-Fi and SIM signal quality."
         ),
         WhatsNewItem(
-            badge = "Animator Sandbox",
-            title = "Live Interactive Motion Sandbox",
-            description = "Test system animation scales (0x, 0.5x, 1x) in real time with an interactive motion preview box directly inside Power Tools."
-        ),
-        WhatsNewItem(
-            badge = "App Freezer",
-            title = "In-Place Selection & Sidecar Sync",
-            description = "App selection list maintains stable alphabetical position with zero jumping when toggling checkboxes. Sidecar launcher aliases sync seamlessly."
+            badge = "Accessibility",
+            title = "Live Reduced-Motion Support & Adaptive Layout",
+            description = "Automatically respects system animation scale 0.0x by simplifying morphs, waves, and page transitions, with centered layouts tailored for tablets and foldables."
         )
     )
 
