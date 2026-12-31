@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,14 +27,16 @@ import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.R
 import dev.zax4r0.droidmode.features.animator.AnimatorController
 import dev.zax4r0.droidmode.features.animator.AnimatorTileService
-import dev.zax4r0.droidmode.ui.ChoiceDialog
-import dev.zax4r0.droidmode.ui.DroidModeTheme
-import dev.zax4r0.droidmode.ui.ExpressiveCard
-import dev.zax4r0.droidmode.ui.ExpressiveStatusBanner
-import dev.zax4r0.droidmode.ui.PorterScaffold
-import dev.zax4r0.droidmode.ui.SettingsCategory
-import dev.zax4r0.droidmode.ui.SettingsItem
-import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ChoiceDialog
+import dev.zax4r0.droidmode.ui.components.ExpressiveCard
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatusBanner
+import dev.zax4r0.droidmode.ui.components.PorterScaffold
+import dev.zax4r0.droidmode.ui.components.SettingsCategory
+import dev.zax4r0.droidmode.ui.components.SettingsItem
+import dev.zax4r0.droidmode.ui.components.SettingsSwitch
+import dev.zax4r0.droidmode.ui.screens.home.AnimationScaleSlider
+import dev.zax4r0.droidmode.ui.theme.AppSpacing
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
 import dev.zax4r0.droidmode.ui.components.ExpressiveActionBar
 import dev.zax4r0.droidmode.ui.components.ExpressiveHeroSection
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
@@ -51,13 +54,13 @@ fun AnimatorScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val isPorterRunning by ShizukuHelper.isAvailable.collectAsState()
-    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
+    val isPorterRunning by ShizukuHelper.isAvailable.collectAsStateWithLifecycle()
+    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsStateWithLifecycle()
 
-    val windowScale by AnimatorController.windowScale.collectAsState()
-    val transitionScale by AnimatorController.transitionScale.collectAsState()
-    val animatorScale by AnimatorController.animatorScale.collectAsState()
-    val isAnimatorLinked by AnimatorController.isLinked.collectAsState()
+    val windowScale by AnimatorController.windowScale.collectAsStateWithLifecycle()
+    val transitionScale by AnimatorController.transitionScale.collectAsStateWithLifecycle()
+    val animatorScale by AnimatorController.animatorScale.collectAsStateWithLifecycle()
+    val isAnimatorLinked by AnimatorController.isLinked.collectAsStateWithLifecycle()
 
     var showAnimatorVariantDialog by remember { mutableStateOf(false) }
 
@@ -102,8 +105,12 @@ fun AnimatorScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = AppSpacing.ScreenTop,
+                bottom = padding.calculateBottomPadding() + bottomInset + AppSpacing.ScreenBottom,
+            ),
         ) {
             item(key = "hero_animator") {
                 Spacer(Modifier.height(4.dp))
@@ -360,7 +367,7 @@ fun AnimatorScreen(
             }
 
             item(key = "end_spacer") {
-                Spacer(Modifier.height(32.dp + bottomInset))
+                Spacer(Modifier.height(AppSpacing.InlineGap))
             }
         }
     }

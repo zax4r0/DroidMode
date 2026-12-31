@@ -1,6 +1,7 @@
 package dev.zax4r0.droidmode.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -21,58 +22,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.toPath
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
-import dev.zax4r0.droidmode.ui.DroidModeTheme
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
 import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
+import dev.zax4r0.droidmode.ui.theme.MorphShape
+import dev.zax4r0.droidmode.ui.theme.PolygonShape
 
-/**
- * A [Shape] backed by an `androidx.graphics.shapes.Morph` between two Material shapes.
- * Reads [progress] during outline creation so animating morphs never triggers recomposition.
- */
-class MorphShape(
-    private val morph: Morph,
-    private val progress: () -> Float,
-) : Shape {
-    private val path = Path()
-    private val matrix = Matrix()
-
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        path.rewind()
-        morph.toPath(progress().coerceIn(0f, 1f), path)
-        matrix.reset()
-        matrix.scale(size.width, size.height)
-        val scaled = Path()
-        scaled.addPath(path)
-        scaled.transform(matrix)
-        return Outline.Generic(scaled)
-    }
-}
-
-/** Static Material 3 Expressive polygon as a Compose [Shape]. */
-fun PolygonShape(polygon: RoundedPolygon): Shape = MorphShape(Morph(polygon, polygon)) { 0f }
-
+/** Semantic status state mapped simultaneously to shape, color, and icon (§ 5.3). */
 enum class ExpressiveStatus { Idle, Running, Success, Warning, Error }
 
 /**
- * Encodes status simultaneously via shape, semantic color, and icon — matching LibreWrist's
- * "Status is shape, color and icon" language.
+ * Encodes status simultaneously via shape, fixed semantic color, and icon
+ * (`my-designs/android.md` § 5.3).
  */
 @Composable
 fun StatusShape(
@@ -152,8 +123,8 @@ private fun StatusGlyph(
 }
 
 /**
- * Icon container that morphs from a soft rounded square when inactive into a Material 3 Expressive
- * polygon (e.g. Cookie, Clover, Sunny, SoftBurst) when active.
+ * Decorative polygon icon badge for heroes, empty states, dialogs, and top-level feature identity.
+ * For list/toggle rows, prefer [ExpressiveIconWell] for visual uniformity (§ 5.2).
  */
 @Composable
 fun ExpressiveIconBadge(
@@ -174,11 +145,7 @@ fun ExpressiveIconBadge(
     val targetProgress = if (isActive) 1f else 0f
     val progress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = if (reducedMotion) {
-            androidx.compose.animation.core.snap()
-        } else {
-            MaterialTheme.motionScheme.defaultSpatialSpec()
-        },
+        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "iconBadgeMorph",
     )
     val shape = remember(morph) { MorphShape(morph) { progress } }

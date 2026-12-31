@@ -16,7 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -31,10 +31,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.features.network.NetworkModeController
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkController
-import dev.zax4r0.droidmode.ui.PorterScaffold
+import dev.zax4r0.droidmode.ui.components.PorterScaffold
 import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
 import dev.zax4r0.droidmode.ui.components.HeroWithFloatingTabs
 import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
+import dev.zax4r0.droidmode.ui.theme.AppSpacing
 import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
 import dev.zax4r0.droidmode.ui.theme.expressiveSharedAxisTransition
 import dev.zax4r0.droidmode.utils.ShizukuHelper
@@ -52,12 +53,12 @@ fun CellularScreen(
     val reducedMotion = LocalReducedMotion.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
-    val isNetworkLoading by NetworkModeController.isLoading.collectAsState()
-    val sims by NetworkModeController.sims.collectAsState()
-    val isSmartNetEnabled by SmartNetworkController.isEnabled.collectAsState()
-    val smartStatus by SmartNetworkController.engineStatus.collectAsState()
-    val simSnapshots by SmartNetworkController.simSnapshots.collectAsState()
+    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsStateWithLifecycle()
+    val isNetworkLoading by NetworkModeController.isLoading.collectAsStateWithLifecycle()
+    val sims by NetworkModeController.sims.collectAsStateWithLifecycle()
+    val isSmartNetEnabled by SmartNetworkController.isEnabled.collectAsStateWithLifecycle()
+    val smartStatus by SmartNetworkController.engineStatus.collectAsStateWithLifecycle()
+    val simSnapshots by SmartNetworkController.simSnapshots.collectAsStateWithLifecycle()
 
     val activeSim = remember(sims) {
         val actives = sims.filter { it.isActive }
@@ -89,7 +90,7 @@ fun CellularScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(AppSpacing.ScreenTop))
             HeroWithFloatingTabs(
                 label = if (subTab == 0) {
                     activeSim?.let { "${it.displayName} · Slot ${it.slotIndex + 1}" } ?: "Cellular radios"
@@ -120,7 +121,7 @@ fun CellularScreen(
                 selectedTab = subTab,
                 onSelectTab = { subTab = it },
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(AppSpacing.HeroToContent))
 
             Box(modifier = Modifier.weight(1f)) {
                 AnimatedContent(

@@ -1,6 +1,5 @@
 package dev.zax4r0.droidmode.features.widgets
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -8,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.view.View
-import android.widget.RemoteViews
 import android.widget.Toast
 import dev.zax4r0.droidmode.R
 import dev.zax4r0.droidmode.features.caffeine.CaffeineController
@@ -25,13 +22,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-data class WidgetCardModel(
-    val title: String,
-    val subtitle: String,
-    val badge: String,
-    val isActive: Boolean
-)
-
+/**
+ * Central dispatcher and updater for all DroidMode home screen widgets.
+ * Pure model builders live in [WidgetModels] and RemoteViews builders in [WidgetRemoteViews].
+ */
 object DroidModeWidgetsUpdater {
 
     const val ACTION_CAFFEINE_TOGGLE = "dev.zax4r0.droidmode.widget.ACTION_CAFFEINE_TOGGLE"
@@ -50,87 +44,23 @@ object DroidModeWidgetsUpdater {
         isActive: Boolean,
         remainingSeconds: Int,
         timeoutMinutes: Int
-    ): WidgetCardModel {
-        val presetShort = CaffeineController.formatShortPreset(timeoutMinutes)
-        return if (isActive) {
-            val remainingLabel = if (timeoutMinutes == -1 || remainingSeconds < 0) {
-                "Infinite (∞) awake"
-            } else {
-                "${CaffeineController.formatDuration(remainingSeconds)} left"
-            }
-            WidgetCardModel(
-                title = "Caffeine • Awake",
-                subtitle = remainingLabel,
-                badge = presetShort,
-                isActive = true
-            )
-        } else {
-            WidgetCardModel(
-                title = "Caffeine",
-                subtitle = "Sleep normal • $presetShort",
-                badge = presetShort,
-                isActive = false
-            )
-        }
-    }
+    ): WidgetCardModel = WidgetModels.buildCaffeineWidgetModel(isActive, remainingSeconds, timeoutMinutes)
 
     fun buildWifiPriorityWidgetModel(
         isEnabled: Boolean,
         connectedSsid: String?,
         inRangeCount: Int
-    ): WidgetCardModel {
-        return if (isEnabled) {
-            val ssidPart = connectedSsid ?: "Scanning..."
-            val rangePart = if (inRangeCount > 0) " • $inRangeCount in range" else ""
-            WidgetCardModel(
-                title = "Wi-Fi Priority • ON",
-                subtitle = "$ssidPart$rangePart",
-                badge = "Switch",
-                isActive = true
-            )
-        } else {
-            WidgetCardModel(
-                title = "Wi-Fi Priority",
-                subtitle = connectedSsid?.let { "$it • Auto off" } ?: "Auto-switch off",
-                badge = "Switch",
-                isActive = false
-            )
-        }
-    }
+    ): WidgetCardModel = WidgetModels.buildWifiPriorityWidgetModel(isEnabled, connectedSsid, inRangeCount)
 
     fun buildNetworkSimWidgetModel(
         sim: NetworkModeController.SimInfo?,
         activeSimCount: Int
-    ): WidgetCardModel {
-        if (sim == null) {
-            return WidgetCardModel(
-                title = "Network & SIM",
-                subtitle = "Tap to open 5G/4G Drawer",
-                badge = "5G/4G",
-                isActive = false
-            )
-        }
-        val slotNum = if (sim.slotIndex >= 0) " (Slot ${sim.slotIndex + 1})" else ""
-        val badge = if (activeSimCount > 1) "SIM ⇄" else sim.currentMode.shortName
-        return WidgetCardModel(
-            title = "${sim.displayName}$slotNum",
-            subtitle = sim.currentMode.displayName,
-            badge = badge,
-            isActive = true
-        )
-    }
+    ): WidgetCardModel = WidgetModels.buildNetworkSimWidgetModel(sim, activeSimCount)
 
     fun buildSmartNetWidgetModel(
         isEnabled: Boolean,
         status: String
-    ): WidgetCardModel {
-        return WidgetCardModel(
-            title = if (isEnabled) "Smart Net • ON" else "Smart Network",
-            subtitle = if (isEnabled) status else "Tap to start • Open Tray",
-            badge = "Tray",
-            isActive = isEnabled
-        )
-    }
+    ): WidgetCardModel = WidgetModels.buildSmartNetWidgetModel(isEnabled, status)
 
     fun handleAction(context: Context, intent: Intent) {
         val appCtx = context.applicationContext
@@ -165,19 +95,14 @@ object DroidModeWidgetsUpdater {
                 }
                 runCatching { appCtx.startActivity(drawerIntent) }
             }
-            ACTION_SIM_SWITCH -> {
-                scope.launch {
-                    if (NetworkModeController.sims.value.isEmpty()) {
-                        NetworkModeController.refresh(appCtx)
-                    }
-                    val activeCount = NetworkModeController.sims.value.count { it.isActive }
-                    if (activeCount > 1) {
-                        NetworkModeController.toggleDefaultDataSim(appCtx)
-                    } else {
-                        NetworkModeController.toggleDefaultDataSimMode(appCtx)
-                    }
-                    updateAll(appCtx)
+            ACTION_SIM_SWITCH -> scope.launch {
+                if (NetworkModeController.sims.value.isEmpty()) NetworkModeController.refresh(appCtx)
+                if (NetworkModeController.sims.value.count { it.isActive } > 1) {
+                    NetworkModeController.toggleDefaultDataSim(appCtx)
+                } else {
+                    NetworkModeController.toggleDefaultDataSimMode(appCtx)
                 }
+                updateAll(appCtx)
             }
             ACTION_WIFI_PRIORITY_TOGGLE -> {
                 WifiPriorityController.init(appCtx)
@@ -213,12 +138,10 @@ object DroidModeWidgetsUpdater {
         runCatching {
             val appCtx = context.applicationContext
             val mgr = AppWidgetManager.getInstance(appCtx)
-
             if (ProfileHelper.isPrivateSpace(appCtx)) {
                 updateAppFreezerWidgets(appCtx, mgr)
                 return
             }
-
             updateCaffeineWidgets(appCtx, mgr)
             updateSmartNetWidgets(appCtx, mgr)
             updateNetworkSimWidgets(appCtx, mgr)
@@ -237,14 +160,14 @@ object DroidModeWidgetsUpdater {
             timeoutMinutes = CaffeineController.selectedTimeout.value
         )
         for (id in ids) {
-            val views = buildResponsiveRemoteViews(
-                context = context,
-                iconRes = R.drawable.ic_coffee,
-                model = model,
-                rootPendingIntent = broadcastPendingIntent(context, CaffeineWidgetProvider::class.java, ACTION_CAFFEINE_TOGGLE, 101),
-                badgePendingIntent = broadcastPendingIntent(context, CaffeineWidgetProvider::class.java, ACTION_CAFFEINE_CYCLE, 102)
+            mgr.updateAppWidget(
+                id,
+                WidgetRemoteViews.buildResponsiveRemoteViews(
+                    context, R.drawable.ic_coffee, model,
+                    WidgetRemoteViews.broadcastPendingIntent(context, CaffeineWidgetProvider::class.java, ACTION_CAFFEINE_TOGGLE, 101),
+                    WidgetRemoteViews.broadcastPendingIntent(context, CaffeineWidgetProvider::class.java, ACTION_CAFFEINE_CYCLE, 102)
+                )
             )
-            mgr.updateAppWidget(id, views)
         }
     }
 
@@ -256,14 +179,14 @@ object DroidModeWidgetsUpdater {
             status = SmartNetworkController.engineStatus.value
         )
         for (id in ids) {
-            val views = buildResponsiveRemoteViews(
-                context = context,
-                iconRes = R.drawable.ic_smart_network,
-                model = model,
-                rootPendingIntent = broadcastPendingIntent(context, SmartNetworkWidgetProvider::class.java, ACTION_SMARTNET_TOGGLE, 201),
-                badgePendingIntent = activityPendingIntent(context, SmartNetworkDrawerActivity::class.java, 202)
+            mgr.updateAppWidget(
+                id,
+                WidgetRemoteViews.buildResponsiveRemoteViews(
+                    context, R.drawable.ic_smart_network, model,
+                    WidgetRemoteViews.broadcastPendingIntent(context, SmartNetworkWidgetProvider::class.java, ACTION_SMARTNET_TOGGLE, 201),
+                    WidgetRemoteViews.activityPendingIntent(context, SmartNetworkDrawerActivity::class.java, 202)
+                )
             )
-            mgr.updateAppWidget(id, views)
         }
     }
 
@@ -271,17 +194,16 @@ object DroidModeWidgetsUpdater {
         val ids = mgr.getAppWidgetIds(ComponentName(context, NetworkSimWidgetProvider::class.java))
         if (ids.isEmpty()) return
         val activeSims = NetworkModeController.sims.value.filter { it.isActive }
-        val defaultSim = NetworkModeController.getDefaultTargetSim()
-        val model = buildNetworkSimWidgetModel(defaultSim, activeSims.size)
+        val model = buildNetworkSimWidgetModel(NetworkModeController.getDefaultTargetSim(), activeSims.size)
         for (id in ids) {
-            val views = buildResponsiveRemoteViews(
-                context = context,
-                iconRes = R.drawable.ic_signal_cellular,
-                model = model,
-                rootPendingIntent = activityPendingIntent(context, NetworkModeDrawerActivity::class.java, 301),
-                badgePendingIntent = broadcastPendingIntent(context, NetworkSimWidgetProvider::class.java, ACTION_SIM_SWITCH, 302)
+            mgr.updateAppWidget(
+                id,
+                WidgetRemoteViews.buildResponsiveRemoteViews(
+                    context, R.drawable.ic_signal_cellular, model,
+                    WidgetRemoteViews.activityPendingIntent(context, NetworkModeDrawerActivity::class.java, 301),
+                    WidgetRemoteViews.broadcastPendingIntent(context, NetworkSimWidgetProvider::class.java, ACTION_SIM_SWITCH, 302)
+                )
             )
-            mgr.updateAppWidget(id, views)
         }
     }
 
@@ -294,98 +216,22 @@ object DroidModeWidgetsUpdater {
             inRangeCount = WifiPriorityController.inRange.value.size
         )
         for (id in ids) {
-            val views = buildResponsiveRemoteViews(
-                context = context,
-                iconRes = R.drawable.ic_wifi,
-                model = model,
-                rootPendingIntent = broadcastPendingIntent(context, WifiPriorityWidgetProvider::class.java, ACTION_WIFI_PRIORITY_TOGGLE, 401),
-                badgePendingIntent = broadcastPendingIntent(context, WifiPriorityWidgetProvider::class.java, ACTION_WIFI_PRIORITY_SWITCH_NOW, 402)
+            mgr.updateAppWidget(
+                id,
+                WidgetRemoteViews.buildResponsiveRemoteViews(
+                    context, R.drawable.ic_wifi, model,
+                    WidgetRemoteViews.broadcastPendingIntent(context, WifiPriorityWidgetProvider::class.java, ACTION_WIFI_PRIORITY_TOGGLE, 401),
+                    WidgetRemoteViews.broadcastPendingIntent(context, WifiPriorityWidgetProvider::class.java, ACTION_WIFI_PRIORITY_SWITCH_NOW, 402)
+                )
             )
-            mgr.updateAppWidget(id, views)
         }
     }
 
     fun updateBarWidgets(context: Context, mgr: AppWidgetManager = AppWidgetManager.getInstance(context)) {
         val ids = mgr.getAppWidgetIds(ComponentName(context, DroidModeBarWidgetProvider::class.java))
         if (ids.isEmpty()) return
-
-        val caffActive = CaffeineController.isActive.value
-        val caffSub = if (caffActive) {
-            val rem = CaffeineController.remainingSecondsFlow.value
-            if (CaffeineController.selectedTimeout.value == -1 || rem < 0) "∞ Awake"
-            else CaffeineController.formatDuration(rem)
-        } else {
-            "Off (${CaffeineController.formatShortPreset(CaffeineController.selectedTimeout.value)})"
-        }
-
-        val smartActive = SmartNetworkController.isEnabled.value
-        val smartSub = if (smartActive) "Active" else "Off"
-
-        val defaultSim = NetworkModeController.getDefaultTargetSim()
-        val netLabel = defaultSim?.displayName ?: "Network"
-        val netSub = defaultSim?.currentMode?.shortName ?: "5G/4G"
-
-        val wifiActive = WifiPriorityController.isEnabled.value
-        val connectedWifi = WifiPriorityController.connectedSsid.value
-        val wifiSub = when {
-            wifiActive && !connectedWifi.isNullOrBlank() -> connectedWifi
-            wifiActive -> "Active"
-            else -> "Off"
-        }
-
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_control_bar)
-
-            // 1. Caffeine
-            views.setInt(
-                R.id.bar_btn_caffeine,
-                "setBackgroundResource",
-                if (caffActive) R.drawable.bg_widget_chip_active else R.drawable.bg_widget_chip
-            )
-            views.setTextViewText(R.id.bar_sub_caffeine, caffSub)
-            views.setOnClickPendingIntent(
-                R.id.bar_btn_caffeine,
-                broadcastPendingIntent(context, DroidModeBarWidgetProvider::class.java, ACTION_CAFFEINE_TOGGLE, 501)
-            )
-
-            // 2. Smart Network
-            views.setInt(
-                R.id.bar_btn_smartnet,
-                "setBackgroundResource",
-                if (smartActive) R.drawable.bg_widget_chip_active else R.drawable.bg_widget_chip
-            )
-            views.setTextViewText(R.id.bar_sub_smartnet, smartSub)
-            views.setOnClickPendingIntent(
-                R.id.bar_btn_smartnet,
-                broadcastPendingIntent(context, DroidModeBarWidgetProvider::class.java, ACTION_SMARTNET_TOGGLE, 502)
-            )
-
-            // 3. Network & SIM (opens Network Mode Drawer)
-            views.setInt(
-                R.id.bar_btn_network,
-                "setBackgroundResource",
-                if (defaultSim != null) R.drawable.bg_widget_chip_active else R.drawable.bg_widget_chip
-            )
-            views.setTextViewText(R.id.bar_label_network, netLabel)
-            views.setTextViewText(R.id.bar_sub_network, netSub)
-            views.setOnClickPendingIntent(
-                R.id.bar_btn_network,
-                activityPendingIntent(context, NetworkModeDrawerActivity::class.java, 503)
-            )
-
-            // 4. Wi-Fi Priority
-            views.setInt(
-                R.id.bar_btn_wifi,
-                "setBackgroundResource",
-                if (wifiActive) R.drawable.bg_widget_chip_active else R.drawable.bg_widget_chip
-            )
-            views.setTextViewText(R.id.bar_sub_wifi, wifiSub)
-            views.setOnClickPendingIntent(
-                R.id.bar_btn_wifi,
-                broadcastPendingIntent(context, DroidModeBarWidgetProvider::class.java, ACTION_WIFI_PRIORITY_TOGGLE, 504)
-            )
-
-            mgr.updateAppWidget(id, views)
+            mgr.updateAppWidget(id, WidgetRemoteViews.buildControlBarRemoteViews(context))
         }
     }
 
@@ -393,119 +239,18 @@ object DroidModeWidgetsUpdater {
         val ids = mgr.getAppWidgetIds(ComponentName(context, AppFreezerWidgetProvider::class.java))
         if (ids.isEmpty()) return
         val selected = AppFreezerController.apps.value.filter { it.isSelected }
-        val frozen = selected.count { it.isFrozen }
-        val allFrozen = selected.isNotEmpty() && frozen == selected.size
-        val model = WidgetCardModel(
-            title = if (allFrozen) "Apps frozen" else "App Freezer",
-            subtitle = if (selected.isEmpty()) "Choose apps in DroidMode" else "$frozen/${selected.size} frozen",
-            badge = if (allFrozen) "Unfreeze" else "Freeze",
-            isActive = allFrozen
-        )
+        val model = WidgetModels.buildAppFreezerWidgetModel(selected.size, selected.count { it.isFrozen })
         for (id in ids) {
-            val pending = broadcastPendingIntent(
+            val pending = WidgetRemoteViews.broadcastPendingIntent(
                 context, AppFreezerWidgetProvider::class.java, ACTION_APP_FREEZER_TOGGLE, 601
             )
-            mgr.updateAppWidget(id, buildResponsiveRemoteViews(context, R.drawable.ic_freezer, model, pending, pending, R.layout.widget_app_freezer_pill))
-        }
-    }
-
-    private fun buildResponsiveRemoteViews(
-        context: Context,
-        iconRes: Int,
-        model: WidgetCardModel,
-        rootPendingIntent: PendingIntent,
-        badgePendingIntent: PendingIntent,
-        pillLayoutRes: Int = R.layout.widget_pill_card
-    ): RemoteViews {
-        val normal = buildPillRemoteViews(context, iconRes, model, rootPendingIntent, badgePendingIntent, pillLayoutRes)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val compact = buildCompactRemoteViews(context, iconRes, model, rootPendingIntent)
-            return RemoteViews(
-                mapOf(
-                    android.util.SizeF(40f, 40f) to compact,
-                    android.util.SizeF(110f, 40f) to normal
+            mgr.updateAppWidget(
+                id,
+                WidgetRemoteViews.buildResponsiveRemoteViews(
+                    context, R.drawable.ic_freezer, model, pending, pending, R.layout.widget_app_freezer_pill
                 )
             )
         }
-        return normal
-    }
-
-    private fun buildCompactRemoteViews(
-        context: Context,
-        iconRes: Int,
-        model: WidgetCardModel,
-        rootPendingIntent: PendingIntent
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_icon_card)
-        views.setInt(
-            R.id.widget_root,
-            "setBackgroundResource",
-            if (model.isActive) R.drawable.bg_widget_active else R.drawable.bg_widget_surface
-        )
-        views.setImageViewResource(R.id.widget_icon, iconRes)
-        if (model.badge.isNotBlank()) {
-            views.setViewVisibility(R.id.widget_badge, View.VISIBLE)
-            views.setTextViewText(R.id.widget_badge, model.badge)
-        } else {
-            views.setViewVisibility(R.id.widget_badge, View.GONE)
-        }
-        views.setOnClickPendingIntent(R.id.widget_root, rootPendingIntent)
-        return views
-    }
-
-    private fun buildPillRemoteViews(
-        context: Context,
-        iconRes: Int,
-        model: WidgetCardModel,
-        rootPendingIntent: PendingIntent,
-        badgePendingIntent: PendingIntent,
-        layoutRes: Int = R.layout.widget_pill_card
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, layoutRes)
-        views.setInt(
-            R.id.widget_root,
-            "setBackgroundResource",
-            if (model.isActive) R.drawable.bg_widget_active else R.drawable.bg_widget_surface
-        )
-        views.setImageViewResource(R.id.widget_icon, iconRes)
-        views.setTextViewText(R.id.widget_title, model.title)
-        views.setTextViewText(R.id.widget_subtitle, model.subtitle)
-        if (model.badge.isNotBlank()) {
-            views.setViewVisibility(R.id.widget_badge, View.VISIBLE)
-            views.setTextViewText(R.id.widget_badge, model.badge)
-        } else {
-            views.setViewVisibility(R.id.widget_badge, View.GONE)
-        }
-        views.setOnClickPendingIntent(R.id.widget_root, rootPendingIntent)
-        views.setOnClickPendingIntent(R.id.widget_badge, badgePendingIntent)
-        return views
-    }
-
-    private fun broadcastPendingIntent(
-        context: Context,
-        receiverClass: Class<out AppWidgetProvider>,
-        action: String,
-        requestCode: Int
-    ): PendingIntent {
-        val intent = Intent(context, receiverClass).apply {
-            this.action = action
-        }
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        return PendingIntent.getBroadcast(context, requestCode, intent, flags)
-    }
-
-    private fun activityPendingIntent(
-        context: Context,
-        activityClass: Class<*>,
-        requestCode: Int
-    ): PendingIntent {
-        val intent = Intent(context, activityClass).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        return PendingIntent.getActivity(context, requestCode, intent, piFlags)
     }
 
     fun requestPinWidget(
@@ -519,36 +264,32 @@ object DroidModeWidgetsUpdater {
             val extras = Bundle().apply {
                 if (providerClass == AppFreezerWidgetProvider::class.java) {
                     val selected = AppFreezerController.apps.value.filter { it.isSelected }
-                    val frozen = selected.count { it.isFrozen }
-                    val allFrozen = selected.isNotEmpty() && frozen == selected.size
-                    val model = WidgetCardModel(
-                        title = if (allFrozen) "Apps frozen" else "App Freezer",
-                        subtitle = if (selected.isEmpty()) "Choose apps in DroidMode" else "$frozen/${selected.size} frozen",
-                        badge = if (allFrozen) "Unfreeze" else "Freeze",
-                        isActive = allFrozen
+                    val model = WidgetModels.buildAppFreezerWidgetModel(selected.size, selected.count { it.isFrozen })
+                    val pending = WidgetRemoteViews.broadcastPendingIntent(
+                        context, providerClass, ACTION_APP_FREEZER_TOGGLE, 601
                     )
-                    val pending = broadcastPendingIntent(context, providerClass, ACTION_APP_FREEZER_TOGGLE, 601)
-                    val previewViews = buildResponsiveRemoteViews(
-                        context, R.drawable.ic_freezer, model, pending, pending, R.layout.widget_app_freezer_pill
+                    putParcelable(
+                        AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+                        WidgetRemoteViews.buildResponsiveRemoteViews(
+                            context, R.drawable.ic_freezer, model, pending, pending, R.layout.widget_app_freezer_pill
+                        )
                     )
-                    putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewViews)
                 }
             }
-            val pinned = mgr.requestPinAppWidget(provider, extras, null)
-            if (!pinned) {
-                Toast.makeText(
-                    context,
-                    "Long-press your Home Screen → Widgets → DroidMode to add $label",
-                    Toast.LENGTH_LONG
-                ).show()
+            if (!mgr.requestPinAppWidget(provider, extras, null)) {
+                showManualPinToast(context, label)
             }
         } else {
-            Toast.makeText(
-                context,
-                "Long-press your Home Screen → Widgets → DroidMode to add $label",
-                Toast.LENGTH_LONG
-            ).show()
+            showManualPinToast(context, label)
         }
+    }
+
+    private fun showManualPinToast(context: Context, label: String) {
+        Toast.makeText(
+            context,
+            "Long-press your Home Screen → Widgets → DroidMode to add $label",
+            Toast.LENGTH_LONG
+        ).show()
     }
 }
 

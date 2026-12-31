@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,14 +21,15 @@ import dev.zax4r0.droidmode.features.network.NetworkModeController
 import dev.zax4r0.droidmode.features.smartnet.NetworkQualityScorer
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkController
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkTileService
-import dev.zax4r0.droidmode.ui.ChoiceDialog
-import dev.zax4r0.droidmode.ui.DroidModeTheme
-import dev.zax4r0.droidmode.ui.ExpressiveCard
-import dev.zax4r0.droidmode.ui.ExpressiveStatusBanner
-import dev.zax4r0.droidmode.ui.PorterScaffold
-import dev.zax4r0.droidmode.ui.SettingsCategory
-import dev.zax4r0.droidmode.ui.SettingsItem
-import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ChoiceDialog
+import dev.zax4r0.droidmode.ui.components.ExpressiveCard
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatusBanner
+import dev.zax4r0.droidmode.ui.components.PorterScaffold
+import dev.zax4r0.droidmode.ui.components.SettingsCategory
+import dev.zax4r0.droidmode.ui.components.SettingsItem
+import dev.zax4r0.droidmode.ui.components.SettingsSwitch
+import dev.zax4r0.droidmode.ui.theme.AppSpacing
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
 import dev.zax4r0.droidmode.ui.components.ConnectedGroupPosition
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.ui.components.QualityScoreRing
@@ -43,18 +45,18 @@ fun SmartNetworkScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val isPorterRunning by ShizukuHelper.isAvailable.collectAsState()
-    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
+    val isPorterRunning by ShizukuHelper.isAvailable.collectAsStateWithLifecycle()
+    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsStateWithLifecycle()
 
-    val isSmartNetEnabled by SmartNetworkController.isEnabled.collectAsState()
-    val autoWifiData by SmartNetworkController.autoWifiDataEnabled.collectAsState()
-    val auto5g4g by SmartNetworkController.auto5g4gEnabled.collectAsState()
-    val autoSimSwitch by SmartNetworkController.autoSimSwitchEnabled.collectAsState()
-    val smartSensitivity by SmartNetworkController.sensitivityPreset.collectAsState()
-    val smartStatus by SmartNetworkController.engineStatus.collectAsState()
-    val smartLastAction by SmartNetworkController.lastActionLog.collectAsState()
-    val wifiSnapshot by SmartNetworkController.wifiSnapshot.collectAsState()
-    val simSnapshots by SmartNetworkController.simSnapshots.collectAsState()
+    val isSmartNetEnabled by SmartNetworkController.isEnabled.collectAsStateWithLifecycle()
+    val autoWifiData by SmartNetworkController.autoWifiDataEnabled.collectAsStateWithLifecycle()
+    val auto5g4g by SmartNetworkController.auto5g4gEnabled.collectAsStateWithLifecycle()
+    val autoSimSwitch by SmartNetworkController.autoSimSwitchEnabled.collectAsStateWithLifecycle()
+    val smartSensitivity by SmartNetworkController.sensitivityPreset.collectAsStateWithLifecycle()
+    val smartStatus by SmartNetworkController.engineStatus.collectAsStateWithLifecycle()
+    val smartLastAction by SmartNetworkController.lastActionLog.collectAsStateWithLifecycle()
+    val wifiSnapshot by SmartNetworkController.wifiSnapshot.collectAsStateWithLifecycle()
+    val simSnapshots by SmartNetworkController.simSnapshots.collectAsStateWithLifecycle()
 
     var showSensitivityDialog by remember { mutableStateOf(false) }
     var showSmartNetTileDialog by remember { mutableStateOf(false) }
@@ -107,8 +109,12 @@ fun SmartNetworkScreen(
     val content: @Composable (PaddingValues) -> Unit = { padding ->
         LazyColumn(
             modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = AppSpacing.ScreenTop,
+                bottom = padding.calculateBottomPadding() + bottomInset + AppSpacing.ScreenBottom,
+            ),
         ) {
             item(key = "category_engine") {
                 SettingsCategory(stringResource(R.string.smart_net_title))
@@ -225,7 +231,7 @@ fun SmartNetworkScreen(
             }
 
             item(key = "end") {
-                Spacer(Modifier.height(32.dp + bottomInset))
+                Spacer(Modifier.height(AppSpacing.InlineGap))
             }
         }
     }

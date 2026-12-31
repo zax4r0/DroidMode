@@ -22,8 +22,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.zax4r0.droidmode.ui.DroidModeTheme
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
 import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
+import dev.zax4r0.droidmode.ui.theme.PolygonShape
 
 /** Material 3 Expressive wavy progress bar for determinate downloads. Stops waving under reduced motion. */
 @Composable

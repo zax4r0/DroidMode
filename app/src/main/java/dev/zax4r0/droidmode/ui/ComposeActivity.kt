@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
 
 abstract class ComposeActivity : ComponentActivity() {
 

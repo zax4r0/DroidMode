@@ -38,7 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -46,8 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import dev.zax4r0.droidmode.ui.DroidModeTheme
-import dev.zax4r0.droidmode.ui.ExpressiveCard
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
+import dev.zax4r0.droidmode.ui.components.ExpressiveCard
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import kotlinx.coroutines.launch
 
@@ -98,8 +98,8 @@ class NetworkModeDrawerActivity : ComponentActivity() {
 fun NetworkDrawerContent(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val allSims by NetworkModeController.sims.collectAsState()
-    val isLoading by NetworkModeController.isLoading.collectAsState()
+    val allSims by NetworkModeController.sims.collectAsStateWithLifecycle()
+    val isLoading by NetworkModeController.isLoading.collectAsStateWithLifecycle()
     val activeSims = allSims.filter { it.isActive }
 
     Column(

@@ -1,17 +1,15 @@
 package dev.zax4r0.droidmode.features.smartnet
 
 import android.net.Network
-import android.os.Build
-import android.telephony.CellInfo
-import android.telephony.CellSignalStrengthGsm
-import android.telephony.CellSignalStrengthLte
-import android.telephony.CellSignalStrengthNr
-import android.telephony.CellSignalStrengthWcdma
 import android.telephony.SignalStrength
 import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.math.roundToInt
 
+/**
+ * Pure scoring facade and snapshot models for Smart Network quality evaluation.
+ * Signal extraction lives in [NetworkSignalExtractor] and switching policy lives in
+ * [NetworkSwitchingPolicy] while preserving a single public API surface.
+ */
 object NetworkQualityScorer {
 
     private const val EMA_ALPHA = 0.35
@@ -87,13 +85,12 @@ object NetworkQualityScorer {
      * Strictly verifies that the HTTP probe returned genuine 204 No Content.
      * Carrier recharge captive portals on expired data packs return 200 OK (HTML) or 302/307 Redirect.
      */
-    fun isGenuineHttp204Response(responseCode: Int): Boolean {
-        return responseCode == HttpURLConnection.HTTP_NO_CONTENT
-    }
+    fun isGenuineHttp204Response(responseCode: Int): Boolean =
+        responseCode == HttpURLConnection.HTTP_NO_CONTENT
 
     /**
-     * Parses Carrier Aggregation (CA) status, Component Carrier count (1CC..5CC), and total aggregated
-     * bandwidth in MHz from Android's [TelephonyDisplayInfo] override types and [android.telephony.ServiceState.getCellBandwidths].
+     * Parses Carrier Aggregation (CA) status, Component Carrier count (1CC..5CC), and total
+     * aggregated bandwidth in MHz from Android display overrides and service-state bandwidths.
      */
     fun parseCarrierAggregation(
         is5g: Boolean,
@@ -101,59 +98,17 @@ object NetworkQualityScorer {
         isNrAdvancedOverride: Boolean,
         cellBandwidthsKhz: IntArray?,
         serviceStateCaReflection: Boolean = false
-    ): CarrierAggregationInfo {
-        val validBwKhz = cellBandwidthsKhz?.filter { it > 0 }.orEmpty()
-        val bwCount = validBwKhz.size
-        val totalMhz = if (validBwKhz.isNotEmpty()) {
-            (validBwKhz.sum() / 1000.0).roundToInt().coerceAtLeast(1)
-        } else {
-            null
-        }
-
-        val isCa = isLteCaOverride || isNrAdvancedOverride || serviceStateCaReflection || bwCount >= 2
-        val ccCount = when {
-            bwCount >= 2 -> bwCount
-            isCa -> 2
-            else -> 1
-        }
-
-        val label = if (is5g) {
-            when {
-                isCa && ccCount >= 2 && totalMhz != null -> "5G+ (${ccCount}CC • ${totalMhz}MHz)"
-                isCa && totalMhz != null -> "5G+ (${totalMhz}MHz)"
-                isCa -> "5G+ NR-CA"
-                totalMhz != null -> "5G NR (${totalMhz}MHz)"
-                else -> "5G NR"
-            }
-        } else {
-            when {
-                isCa && ccCount >= 2 && totalMhz != null -> "4G+ (${ccCount}CC • ${totalMhz}MHz)"
-                isCa && totalMhz != null -> "4G+ (${totalMhz}MHz)"
-                isCa -> "4G+ LTE-CA"
-                totalMhz != null -> "4G LTE (${totalMhz}MHz)"
-                else -> "4G LTE"
-            }
-        }
-
-        return CarrierAggregationInfo(
-            isCarrierAggregated = isCa,
-            componentCarrierCount = ccCount,
-            totalBandwidthMhz = totalMhz,
-            ratDisplayLabel = label
-        )
-    }
+    ): CarrierAggregationInfo = NetworkSignalExtractor.parseCarrierAggregation(
+        is5g = is5g,
+        isLteCaOverride = isLteCaOverride,
+        isNrAdvancedOverride = isNrAdvancedOverride,
+        cellBandwidthsKhz = cellBandwidthsKhz,
+        serviceStateCaReflection = serviceStateCaReflection
+    )
 
     /**
      * Computes the composite RF & Link Health score [0..100] for a cellular connection.
-     *
-     * Weights:
-     * - SINR (45%): [-5 dB -> 0, +20 dB -> 100]
-     * - RSRQ (35%): [-19 dB -> 0, -6 dB -> 100]
-     * - RSRP (20%): [-120 dBm -> 0, -75 dBm -> 100]
-     *
-     * Also incorporates Carrier Aggregation (4G+ / 5G+) and aggregated channel bandwidth (MHz).
-     * If [consecutiveProbeFailures] >= 2, hard-caps score <= 12 so a 5-bar SIM with an expired
-     * data pack immediately triggers failover to the other SIM.
+     * Weights: SINR (45%), RSRQ (35%), RSRP (20%), with CA/bandwidth and probe RTT adjustments.
      */
     fun computeCellularRawScore(
         rsrpDbm: Int?,
@@ -220,9 +175,7 @@ object NetworkQualityScorer {
         return composite.roundToInt().coerceIn(0, 100)
     }
 
-    /**
-     * Computes the composite Wi-Fi quality score [0..100].
-     */
+    /** Computes the composite Wi-Fi quality score [0..100]. */
     fun computeWifiRawScore(
         rssiDbm: Int,
         linkSpeedMbps: Int,
@@ -273,9 +226,7 @@ object NetworkQualityScorer {
         else -> "Poor"
     }
 
-    /**
-     * Pure decision function for Smart 5G <-> 4G switching.
-     */
+    /** Pure decision function for Smart 5G <-> 4G switching. */
     fun evaluate5g4gAction(
         isCurrently5g: Boolean,
         lockedTo4gByEngine: Boolean,
@@ -287,26 +238,10 @@ object NetworkQualityScorer {
         nowMs: Long,
         next5gProbeEligibleMs: Long,
         preset: SmartNetworkController.SensitivityPreset
-    ): Action5g4g {
-        if (inVoiceCall) return Action5g4g.HOLD
-
-        if (isCurrently5g) {
-            val isSeverelyDegraded = emaScore < preset.poor5gScoreThreshold ||
-                    (sinrDb != null && sinrDb <= -3 && emaScore < 48) ||
-                    (rsrpDbm != null && rsrpDbm <= -116 && emaScore < 45)
-
-            if (isSeverelyDegraded && consecutivePoor5gSamples >= preset.poor5gSamplesRequired) {
-                return Action5g4g.DOWNGRADE_TO_4G
-            }
-            return Action5g4g.HOLD
-        }
-
-        if (lockedTo4gByEngine && nowMs >= next5gProbeEligibleMs && emaScore >= 60) {
-            return Action5g4g.PROBE_5G_RECOVERY
-        }
-
-        return Action5g4g.HOLD
-    }
+    ): Action5g4g = NetworkSwitchingPolicy.evaluate5g4gAction(
+        isCurrently5g, lockedTo4gByEngine, emaScore, sinrDb, rsrpDbm,
+        consecutivePoor5gSamples, inVoiceCall, nowMs, next5gProbeEligibleMs, preset
+    )
 
     /**
      * Pure decision function for Smart Dual-SIM default data switching with hysteresis,
@@ -321,39 +256,20 @@ object NetworkQualityScorer {
         lastSimSwitchMs: Long,
         preset: SmartNetworkController.SensitivityPreset,
         candidateQuarantineUntilMs: Long = 0L
-    ): Boolean {
-        if (inVoiceCall) return false
-        if (nowMs < candidateQuarantineUntilMs) return false
-        if (nowMs - lastSimSwitchMs < preset.simCooldownMs) return false
-        if (currentSimScore >= preset.simLowThreshold) return false
-        if (candidateSimScore < currentSimScore + preset.simHysteresisDelta) return false
-        if (consecutiveCandidateBetterSamples < preset.simSamplesRequired) return false
-        return true
-    }
+    ): Boolean = NetworkSwitchingPolicy.shouldSwitchDataSim(
+        currentSimScore, candidateSimScore, consecutiveCandidateBetterSamples,
+        inVoiceCall, nowMs, lastSimSwitchMs, preset, candidateQuarantineUntilMs
+    )
 
-    /**
-     * Evaluates the outcome after switching default mobile data from one SIM to another
-     * and running an immediate HTTP 204 internet check on the newly active SIM.
-     */
+    /** Evaluates the rollback/quarantine verdict after switching default mobile data SIM. */
     fun evaluatePostSwitchVerification(
         previousSimHadInternet: Boolean,
         newSimHasInternet: Boolean
-    ): PostSwitchVerdict {
-        return when {
-            previousSimHadInternet && !newSimHasInternet ->
-                PostSwitchVerdict.ROLLBACK_AND_QUARANTINE_NEW_SIM
-            !previousSimHadInternet && newSimHasInternet ->
-                PostSwitchVerdict.CONFIRM_AND_QUARANTINE_PREVIOUS_SIM
-            !previousSimHadInternet && !newSimHasInternet ->
-                PostSwitchVerdict.QUARANTINE_BOTH_AND_HOLD
-            else ->
-                PostSwitchVerdict.CONFIRM_SWITCH
-        }
-    }
+    ): PostSwitchVerdict = NetworkSwitchingPolicy.evaluatePostSwitchVerification(
+        previousSimHadInternet, newSimHasInternet
+    )
 
-    /**
-     * Pure decision function for Smart Wi-Fi <-> Mobile Data switching.
-     */
+    /** Pure decision function for Smart Wi-Fi <-> Mobile Data switching. */
     fun evaluateWifiDataAction(
         isWifiConnected: Boolean,
         switchedToMobileByEngine: Boolean,
@@ -364,119 +280,18 @@ object NetworkQualityScorer {
         nowMs: Long,
         nextWifiProbeEligibleMs: Long,
         preset: SmartNetworkController.SensitivityPreset
-    ): ActionWifiData {
-        if (inVoiceCall) return ActionWifiData.HOLD
+    ): ActionWifiData = NetworkSwitchingPolicy.evaluateWifiDataAction(
+        isWifiConnected, switchedToMobileByEngine, wifiEmaScore, bestSimEmaScore,
+        consecutivePoorWifiSamples, inVoiceCall, nowMs, nextWifiProbeEligibleMs, preset
+    )
 
-        if (isWifiConnected) {
-            if (wifiEmaScore >= preset.wifiStayThreshold) {
-                return ActionWifiData.HOLD
-            }
-            val wifiDegraded = wifiEmaScore < preset.wifiFailoverThreshold
-            val mobileSignificantlyBetter = bestSimEmaScore >= (wifiEmaScore + 15) && bestSimEmaScore >= 45
-            if (wifiDegraded && mobileSignificantlyBetter && consecutivePoorWifiSamples >= preset.wifiPoorSamplesRequired) {
-                return ActionWifiData.SWITCH_TO_MOBILE_DATA
-            }
-            return ActionWifiData.HOLD
-        }
+    /** Extracts NR (5G) or LTE (4G) RF metrics from Android's [SignalStrength]. */
+    fun extractSignalMetrics(signalStrength: SignalStrength?, is5gDisplay: Boolean): ExtractedRfMetrics =
+        NetworkSignalExtractor.extractSignalMetrics(signalStrength, is5gDisplay)
 
-        if (switchedToMobileByEngine && nowMs >= nextWifiProbeEligibleMs) {
-            return ActionWifiData.PROBE_WIFI_RECOVERY
-        }
-
-        return ActionWifiData.HOLD
-    }
-
-    /**
-     * Extracts NR (5G) or LTE (4G) RF metrics from Android's [SignalStrength] without requiring location permission.
-     */
-    fun extractSignalMetrics(signalStrength: SignalStrength?, is5gDisplay: Boolean): ExtractedRfMetrics {
-        if (signalStrength == null) {
-            return ExtractedRfMetrics(null, null, null, 0, is5gDisplay)
-        }
-
-        val overallLevel = signalStrength.level.coerceIn(0, 4)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val nrList = signalStrength.getCellSignalStrengths(CellSignalStrengthNr::class.java)
-            val nr = nrList.firstOrNull()
-            if (nr != null) {
-                val rsrp = validMetricOrNull(nr.ssRsrp, -140, -40) ?: validMetricOrNull(nr.csiRsrp, -140, -40)
-                val rsrq = validMetricOrNull(nr.ssRsrq, -30, 0) ?: validMetricOrNull(nr.csiRsrq, -30, 0)
-                val sinr = validMetricOrNull(nr.ssSinr, -25, 45) ?: validMetricOrNull(nr.csiSinr, -25, 45)
-                if (rsrp != null || rsrq != null || sinr != null) {
-                    return ExtractedRfMetrics(
-                        rsrpDbm = rsrp,
-                        rsrqDb = rsrq,
-                        sinrDb = sinr,
-                        level = nr.level.coerceIn(0, 4),
-                        isNrSignal = true
-                    )
-                }
-            }
-
-            val lteList = signalStrength.getCellSignalStrengths(CellSignalStrengthLte::class.java)
-            val lte = lteList.firstOrNull()
-            if (lte != null) {
-                val rsrp = validMetricOrNull(lte.rsrp, -140, -40) ?: validMetricOrNull(lte.dbm, -140, -40)
-                val rsrq = validMetricOrNull(lte.rsrq, -30, 0)
-                val sinr = validMetricOrNull(lte.rssnr, -25, 40)
-                return ExtractedRfMetrics(
-                    rsrpDbm = rsrp,
-                    rsrqDb = rsrq,
-                    sinrDb = sinr,
-                    level = lte.level.coerceIn(0, 4),
-                    isNrSignal = is5gDisplay
-                )
-            }
-
-            val wcdma = signalStrength.getCellSignalStrengths(CellSignalStrengthWcdma::class.java).firstOrNull()
-            if (wcdma != null) {
-                val dbm = validMetricOrNull(wcdma.dbm, -125, -45)
-                return ExtractedRfMetrics(dbm, null, null, wcdma.level.coerceIn(0, 4), false)
-            }
-
-            val gsm = signalStrength.getCellSignalStrengths(CellSignalStrengthGsm::class.java).firstOrNull()
-            if (gsm != null) {
-                val dbm = validMetricOrNull(gsm.dbm, -125, -45)
-                return ExtractedRfMetrics(dbm, null, null, gsm.level.coerceIn(0, 4), false)
-            }
-        }
-
-        return ExtractedRfMetrics(null, null, null, overallLevel, is5gDisplay)
-    }
-
-    /**
-     * Lightweight HTTP 204 micro-probe (< 200 bytes) over a specific [Network] to detect dead backhaul,
-     * expired data packs (captive portal 200/302 redirects), or high RTT.
-     * Returns RTT in milliseconds only when genuine HTTP 204 No Content is received, or -1 otherwise.
-     */
-    fun measureHttp204LatencyMs(network: Network?, timeoutMs: Int = 1500): Int {
-        return try {
-            val url = URL("https://connectivitycheck.gstatic.com/generate_204")
-            val start = System.nanoTime()
-            val conn = ((network?.openConnection(url) ?: url.openConnection()) as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = timeoutMs
-                readTimeout = timeoutMs
-                useCaches = false
-                requestMethod = "HEAD"
-            }
-            try {
-                val code = conn.responseCode
-                val elapsedMs = ((System.nanoTime() - start) / 1_000_000L).toInt()
-                if (isGenuineHttp204Response(code)) elapsedMs.coerceAtLeast(1) else -1
-            } finally {
-                conn.disconnect()
-            }
-        } catch (_: Exception) {
-            -1
-        }
-    }
-
-    private fun validMetricOrNull(value: Int, minValid: Int, maxValid: Int): Int? {
-        if (value == CellInfo.UNAVAILABLE || value == Int.MAX_VALUE || value == Int.MIN_VALUE) return null
-        return if (value in minValid..maxValid) value else null
-    }
+    /** Returns RTT in ms only when genuine HTTP 204 No Content is received, or -1 otherwise. */
+    fun measureHttp204LatencyMs(network: Network?, timeoutMs: Int = 1500): Int =
+        NetworkSignalExtractor.measureHttp204LatencyMs(network, timeoutMs)
 
     private fun normalizeLinear(value: Double, min: Double, max: Double): Double {
         if (max <= min) return 50.0

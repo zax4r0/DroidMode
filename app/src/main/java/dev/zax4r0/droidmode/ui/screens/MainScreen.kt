@@ -32,7 +32,7 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -50,9 +50,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.R
-import dev.zax4r0.droidmode.ui.WhatsNewDialog
+import dev.zax4r0.droidmode.ui.components.WhatsNewDialog
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.ui.components.StatusShape
+import dev.zax4r0.droidmode.ui.screens.freezer.AppFreezerScreen
+import dev.zax4r0.droidmode.ui.screens.home.HomeScreen
+import dev.zax4r0.droidmode.ui.screens.settings.SettingsScreen
 import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
 import dev.zax4r0.droidmode.ui.theme.expressiveSharedAxisTransition
 import dev.zax4r0.droidmode.utils.ProfileHelper
@@ -74,11 +77,11 @@ fun MainScreen() {
     val defaultTab = if (isPrivateSpace) 1 else 0
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var selectedTab by rememberSaveable { mutableIntStateOf(defaultTab) }
-    val showWhatsNew by UpdateManager.showWhatsNew.collectAsState()
-    val isShizukuAvailable by ShizukuHelper.isAvailable.collectAsState()
-    val hasShizukuPermission by ShizukuHelper.hasPermission.collectAsState()
-    val activeBackend by ShizukuHelper.backend.collectAsState()
-    val incompatibility by ShizukuHelper.incompatibility.collectAsState()
+    val showWhatsNew by UpdateManager.showWhatsNew.collectAsStateWithLifecycle()
+    val isShizukuAvailable by ShizukuHelper.isAvailable.collectAsStateWithLifecycle()
+    val hasShizukuPermission by ShizukuHelper.hasPermission.collectAsStateWithLifecycle()
+    val activeBackend by ShizukuHelper.backend.collectAsStateWithLifecycle()
+    val incompatibility by ShizukuHelper.incompatibility.collectAsStateWithLifecycle()
     val backendName = ShizukuHelper.activeBackendLabel(activeBackend)
     val reducedMotion = LocalReducedMotion.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl

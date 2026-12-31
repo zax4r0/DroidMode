@@ -42,7 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -55,7 +55,7 @@ import dev.zax4r0.droidmode.features.network.DataSimTileService
 import dev.zax4r0.droidmode.features.network.NetworkModeController
 import dev.zax4r0.droidmode.features.network.NetworkModeDrawerActivity
 import dev.zax4r0.droidmode.features.network.NetworkModeTileService
-import dev.zax4r0.droidmode.ui.DroidModeTheme
+import dev.zax4r0.droidmode.ui.theme.DroidModeTheme
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import dev.zax4r0.droidmode.ui.components.QualityScoreRing
 import kotlinx.coroutines.launch
@@ -122,14 +122,14 @@ class SmartNetworkDrawerActivity : ComponentActivity() {
 @Composable
 fun SmartNetworkDrawerContent(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val isEnabled by SmartNetworkController.isEnabled.collectAsState()
-    val autoWifiData by SmartNetworkController.autoWifiDataEnabled.collectAsState()
-    val auto5g4g by SmartNetworkController.auto5g4gEnabled.collectAsState()
-    val autoSimSwitch by SmartNetworkController.autoSimSwitchEnabled.collectAsState()
-    val sensitivity by SmartNetworkController.sensitivityPreset.collectAsState()
-    val status by SmartNetworkController.engineStatus.collectAsState()
-    val wifiSnap by SmartNetworkController.wifiSnapshot.collectAsState()
-    val simSnaps by SmartNetworkController.simSnapshots.collectAsState()
+    val isEnabled by SmartNetworkController.isEnabled.collectAsStateWithLifecycle()
+    val autoWifiData by SmartNetworkController.autoWifiDataEnabled.collectAsStateWithLifecycle()
+    val auto5g4g by SmartNetworkController.auto5g4gEnabled.collectAsStateWithLifecycle()
+    val autoSimSwitch by SmartNetworkController.autoSimSwitchEnabled.collectAsStateWithLifecycle()
+    val sensitivity by SmartNetworkController.sensitivityPreset.collectAsStateWithLifecycle()
+    val status by SmartNetworkController.engineStatus.collectAsStateWithLifecycle()
+    val wifiSnap by SmartNetworkController.wifiSnapshot.collectAsStateWithLifecycle()
+    val simSnaps by SmartNetworkController.simSnapshots.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier

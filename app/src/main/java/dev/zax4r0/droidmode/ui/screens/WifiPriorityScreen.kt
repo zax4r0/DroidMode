@@ -1,45 +1,40 @@
 package dev.zax4r0.droidmode.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zax4r0.droidmode.R
 import dev.zax4r0.droidmode.features.wifi.WifiPriorityController
-import dev.zax4r0.droidmode.ui.ExpressiveStatusBanner
-import dev.zax4r0.droidmode.ui.PorterScaffold
-import dev.zax4r0.droidmode.ui.PorterSearchBar
-import dev.zax4r0.droidmode.ui.SettingsCategory
-import dev.zax4r0.droidmode.ui.SettingsItem
-import dev.zax4r0.droidmode.ui.SettingsSwitch
 import dev.zax4r0.droidmode.ui.components.ConnectedGroupPosition
 import dev.zax4r0.droidmode.ui.components.ExpressiveHeroSection
-import dev.zax4r0.droidmode.ui.components.ExpressiveIconWell
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
+import dev.zax4r0.droidmode.ui.components.ExpressiveStatusBanner
 import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
-import dev.zax4r0.droidmode.ui.components.connectedGroupShape
+import dev.zax4r0.droidmode.ui.components.PorterScaffold
+import dev.zax4r0.droidmode.ui.components.PorterSearchBar
+import dev.zax4r0.droidmode.ui.components.SettingsCategory
+import dev.zax4r0.droidmode.ui.components.SettingsItem
+import dev.zax4r0.droidmode.ui.components.SettingsSwitch
 import dev.zax4r0.droidmode.ui.components.groupPositionFor
 import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
+import dev.zax4r0.droidmode.ui.theme.AppSpacing
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,13 +47,13 @@ fun WifiPriorityScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val isPorterRunning by ShizukuHelper.isAvailable.collectAsState()
-    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
+    val isPorterRunning by ShizukuHelper.isAvailable.collectAsStateWithLifecycle()
+    val hasPorterPermission by ShizukuHelper.hasPermission.collectAsStateWithLifecycle()
 
-    val networks by WifiPriorityController.networks.collectAsState()
-    val inRange by WifiPriorityController.inRange.collectAsState()
-    val connectedSsid by WifiPriorityController.connectedSsid.collectAsState()
-    val isEnabled by WifiPriorityController.isEnabled.collectAsState()
+    val networks by WifiPriorityController.networks.collectAsStateWithLifecycle()
+    val inRange by WifiPriorityController.inRange.collectAsStateWithLifecycle()
+    val connectedSsid by WifiPriorityController.connectedSsid.collectAsStateWithLifecycle()
+    val isEnabled by WifiPriorityController.isEnabled.collectAsStateWithLifecycle()
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var onlyInRange by rememberSaveable { mutableStateOf(false) }
@@ -158,8 +153,12 @@ fun WifiPriorityScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = AppSpacing.ScreenTop,
+                bottom = padding.calculateBottomPadding() + bottomInset + AppSpacing.ScreenBottom,
+            ),
         ) {
             item(key = "category_switch") {
                 SettingsCategory(stringResource(R.string.wifi_priority_title))
@@ -208,55 +207,12 @@ fun WifiPriorityScreen(
                         networks.count { it.ssid in inRange }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilterChip(
-                            selected = !onlyInRange,
-                            shape = CircleShape,
-                            onClick = { onlyInRange = false },
-                            label = {
-                                Text(
-                                    text = "All (${networks.size})",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            leadingIcon = if (!onlyInRange) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            } else null
-                        )
-
-                        FilterChip(
-                            selected = onlyInRange,
-                            shape = CircleShape,
-                            onClick = { onlyInRange = !onlyInRange },
-                            label = {
-                                Text(
-                                    text = "In Range ($inRangeSavedCount)",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            leadingIcon = if (onlyInRange) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            } else null
-                        )
-                    }
+                    WifiPriorityFilterRow(
+                        totalCount = networks.size,
+                        inRangeCount = inRangeSavedCount,
+                        onlyInRange = onlyInRange,
+                        onSelectOnlyInRange = { onlyInRange = it }
+                    )
                 }
             }
 
@@ -364,99 +320,7 @@ fun WifiPriorityScreen(
             }
 
             item(key = "end") {
-                Spacer(Modifier.height(32.dp + bottomInset))
-            }
-        }
-    }
-}
-
-@Composable
-private fun WifiNetworkCard(
-    rank: Int,
-    ssid: String,
-    isConnected: Boolean,
-    isInRange: Boolean,
-    showDragHandle: Boolean,
-    position: ConnectedGroupPosition = ConnectedGroupPosition.Single,
-    onPromoteToTop: (() -> Unit)?,
-    modifier: Modifier,
-    dragHandle: Modifier
-) {
-    val status = when {
-        isConnected -> "Connected"
-        isInRange -> "In range"
-        else -> "Not in range"
-    }
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 1.5.dp),
-        shape = connectedGroupShape(position),
-        color = if (isConnected) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        border = if (isConnected) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-        } else null
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ExpressiveIconWell(
-                icon = if (isConnected || isInRange) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
-                isActive = isConnected,
-                size = 42.dp,
-                iconSize = 20.dp,
-            )
-
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = ssid,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Priority #$rank • $status",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (onPromoteToTop != null) {
-                IconButton(
-                    onClick = onPromoteToTop,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerticalAlignTop,
-                        contentDescription = "Promote to Priority #1 and connect",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (isInRange) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (showDragHandle) {
-                Box(
-                    modifier = dragHandle.size(40.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DragHandle,
-                        contentDescription = "Drag to reorder",
-                        modifier = Modifier.size(22.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Spacer(Modifier.height(AppSpacing.InlineGap))
             }
         }
     }
