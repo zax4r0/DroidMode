@@ -147,9 +147,14 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
+            badge = "M3E Icon",
+            title = "New Material 3 Expressive Adaptive App Icon",
+            description = "Redesigned adaptive app icon featuring a Material 3 Expressive 12-petal SoftBurst cookie in Cobalt Blue, sculpted Droid mode-toggle visor, crisp Pixel Material You monochrome layer, and high-DPI raster assets."
+        ),
+        WhatsNewItem(
             badge = "Private Space Tab",
             title = "Manage Private Space from One Single App",
-            description = "Added Personal | Private Space tabs inside App Freezer — select, freeze, unfreeze, launch, auto-refreeze, and sync isolated Private Space sidecar icons directly from Personal space with no second DroidMode install needed."
+            description = "Personal | Private Space tabs inside App Freezer — select, freeze, unfreeze, launch, auto-refreeze, and sync isolated Private Space sidecar icons directly from Personal space with no second DroidMode install needed."
         ),
         WhatsNewItem(
             badge = "Drawer Bridge",
@@ -160,11 +165,6 @@ object UpdateManager {
             badge = "Porter SDK",
             title = "Native Porter SDK Integration",
             description = "Connects directly over the native Porter wire (with automatic Shizuku fallback), using Porter's managed shell service and binder forwarding."
-        ),
-        WhatsNewItem(
-            badge = "M3 Expressive",
-            title = "Redesigned UI, Visor Icon & Open Source Credits",
-            description = "Material 3 Expressive design system, Droid Mode Visor adaptive icon, and complete in-app Open Source Licenses."
         )
     )
 

@@ -1,51 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Twin Android antennae -->
+    <!-- Material 3 Expressive 12-petal SoftBurst cookie -->
     <path
-        android:pathData="M41,40 L35,30"
-        android:strokeColor="#4DFFBE"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.2" />
+        android:fillColor="#1452B8"
+        android:fillType="evenOdd"
+        android:pathData="M54.00,23.10 C57.46,23.10 59.15,27.74 60.91,28.21 C62.67,28.68 66.46,25.51 69.45,27.24 C72.44,28.97 71.59,33.83 72.88,35.12 C74.17,36.41 79.03,35.56 80.76,38.55 C82.49,41.54 79.32,45.33 79.79,47.09 C80.26,48.85 84.90,50.54 84.90,54.00 C84.90,57.46 80.26,59.15 79.79,60.91 C79.32,62.67 82.49,66.46 80.76,69.45 C79.03,72.44 74.17,71.59 72.88,72.88 C71.59,74.17 72.44,79.03 69.45,80.76 C66.46,82.49 62.67,79.32 60.91,79.79 C59.15,80.26 57.46,84.90 54.00,84.90 C50.54,84.90 48.85,80.26 47.09,79.79 C45.33,79.32 41.54,82.49 38.55,80.76 C35.56,79.03 36.41,74.17 35.12,72.88 C33.83,71.59 28.97,72.44 27.24,69.45 C25.51,66.46 28.68,62.67 28.21,60.91 C27.74,59.15 23.10,57.46 23.10,54.00 C23.10,50.54 27.74,48.85 28.21,47.09 C28.68,45.33 25.51,41.54 27.24,38.55 C28.97,35.56 33.83,36.41 35.12,35.12 C36.41,33.83 35.56,28.97 38.55,27.24 C41.54,25.51 45.33,28.68 47.09,28.21 C48.85,27.74 50.54,23.10 54.00,23.10 Z" />
+
+    <!-- Twin rounded Android antennae -->
     <path
-        android:pathData="M67,40 L73,30"
-        android:strokeColor="#4DFFBE"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.2" />
+        android:fillColor="#8AB8FF"
+        android:fillType="evenOdd"
+        android:pathData="M45.76,42.31 L40.96,33.91 A1.80,1.80 0 0,0 37.84,35.69 L42.64,44.09 A1.80,1.80 0 0,0 45.76,42.31 Z M65.36,44.09 L70.16,35.69 A1.80,1.80 0 0,0 67.04,33.91 L62.24,42.31 A1.80,1.80 0 0,0 65.36,44.09 Z" />
 
     <!-- Sculpted Droid dome -->
-    <path android:pathData="M30,62 C30,45.5 40.7,36 54,36 C67.3,36 78,45.5 78,62 L78,66 C78,70.4 74.4,74 70,74 L38,74 C33.6,74 30,70.4 30,66 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="54"
-                android:startY="36"
-                android:endX="54"
-                android:endY="74"
-                android:type="linear">
-                <item android:offset="0.0" android:color="#FF4DFFBE" />
-                <item android:offset="1.0" android:color="#FF00C49A" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <path
+        android:fillColor="#F5F9FF"
+        android:fillType="evenOdd"
+        android:pathData="M34.5,58.2 C34.5,46.4 42.8,40.0 54,40.0 C65.2,40.0 73.5,46.4 73.5,58.2 L73.5,62.2 C73.5,66.2 70.2,69.5 66.2,69.5 L41.8,69.5 C37.8,69.5 34.5,66.2 34.5,62.2 Z" />
 
     <!-- Mode-switch pill visor -->
     <path
-        android:fillColor="#091D1A"
-        android:pathData="M45,51 L63,51 A8,8 0 0,1 63,67 L45,67 A8,8 0 0,1 45,51 Z" />
+        android:fillColor="#0A2B66"
+        android:fillType="evenOdd"
+        android:pathData="M48.3,50.0 L59.7,50.0 A6.8,6.8 0 0,1 59.7,63.6 L48.3,63.6 A6.8,6.8 0 0,1 48.3,50.0 Z" />
 
     <!-- Active mode toggle knob -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M62,59m-5.3,0a5.3,5.3 0 1,1 10.6,0a5.3,5.3 0 1,1 -10.6,0" />
+        android:fillColor="#72FFBA"
+        android:fillType="evenOdd"
+        android:pathData="M59.5,52.3 A4.5,4.5 0 1,1 59.5,61.3 A4.5,4.5 0 1,1 59.5,52.3 Z" />
 
-    <!-- Idle indicator dot -->
+    <!-- Idle mode indicator dot -->
     <path
-        android:fillAlpha="0.85"
-        android:fillColor="#4DFFBE"
-        android:pathData="M46,59m-2.6,0a2.6,2.6 0 1,1 5.2,0a2.6,2.6 0 1,1 -5.2,0" />
+        android:fillColor="#8AB8FF"
+        android:fillType="evenOdd"
+        android:pathData="M47.7,54.55 A2.25,2.25 0 1,1 47.7,59.05 A2.25,2.25 0 1,1 47.7,54.55 Z" />
 </vector>
