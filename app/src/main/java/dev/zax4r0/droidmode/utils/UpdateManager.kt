@@ -147,9 +147,9 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
-            badge = "New Icon",
-            title = "Redesigned Droid Mode Visor Adaptive App Icon",
-            description = "Replaced the legacy icon with a crisp Android dome + mode-switch visor adaptive icon, complete with a Pixel Material You themed monochrome layer and updated high-DPI raster assets."
+            badge = "M3 Expressive",
+            title = "Material 3 Expressive UI & Drawer Navigation",
+            description = "Full-app Material 3 Expressive redesign with dynamic typography, unified navigation drawer, native vector icons, and smoother layouts across every screen."
         ),
         WhatsNewItem(
             badge = "Porter SDK",
@@ -160,6 +160,11 @@ object UpdateManager {
             badge = "Private Space",
             title = "Freezer-Only Mode & Isolated Per-Profile Sidecars",
             description = "Each profile gets its own isolated sidecar package, and Android Private Space opens directly into App Freezer without running main-profile controllers."
+        ),
+        WhatsNewItem(
+            badge = "New Icon",
+            title = "Redesigned Droid Mode Visor Adaptive App Icon",
+            description = "Crisp Android dome + mode-switch visor adaptive icon with a Pixel Material You themed monochrome layer and high-DPI raster assets."
         ),
         WhatsNewItem(
             badge = "Open Source",
