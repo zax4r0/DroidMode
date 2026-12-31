@@ -147,24 +147,24 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
+            badge = "New Icon",
+            title = "Redesigned Droid Mode Visor Adaptive App Icon",
+            description = "Replaced the legacy icon with a crisp Android dome + mode-switch visor adaptive icon, complete with a Pixel Material You themed monochrome layer and updated high-DPI raster assets."
+        ),
+        WhatsNewItem(
             badge = "Porter SDK",
-            title = "Native Porter SDK Integration (Direct Porter Wire)",
-            description = "Replaced legacy Shizuku API libraries with the official Porter SDK (sdk-extras 0.9.1) for direct Porter connections, shell execution, and binder forwarding—with automatic Shizuku fallback if Porter is not installed."
+            title = "Native Porter SDK Integration",
+            description = "Connects directly over the native Porter wire (with automatic Shizuku fallback), using Porter's managed shell service and binder forwarding."
         ),
         WhatsNewItem(
             badge = "Private Space",
             title = "Freezer-Only Mode & Isolated Per-Profile Sidecars",
-            description = "Android Private Space opens directly into App Freezer with its own isolated sidecar package and disables Cellular, Wi-Fi Priority, Smart Network, Caffeine, and Animator controllers."
+            description = "Each profile gets its own isolated sidecar package, and Android Private Space opens directly into App Freezer without running main-profile controllers."
         ),
         WhatsNewItem(
-            badge = "Reliability",
-            title = "Smart Porter Manager Launch & Permission Recovery",
-            description = "Detects whether Porter is stopped, not installed, permanently denied, or incompatible, and opens Porter or the setup guide directly on tap."
-        ),
-        WhatsNewItem(
-            badge = "Performance",
-            title = "Non-Blocking Shell & Concurrent APK Stream Installs",
-            description = "Uses Porter's managed shell service for commands and sidecar/OTA streaming installs without hidden API reflection or main-thread stalls."
+            badge = "Open Source",
+            title = "Full Third-Party Credits & License Notices",
+            description = "Added complete attribution notices (NOTICE, THIRD_PARTY_LICENSES.md, README credits, and in-app Open Source Licenses under Settings & About)."
         )
     )
 

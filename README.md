@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License: MIT" /></a>
   <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/Min%20SDK-26%20(Android%208.0)-green.svg?style=flat-square" alt="Min SDK 26" /></a>
   <a href="https://developer.android.com/about/versions/16"><img src="https://img.shields.io/badge/Target%20SDK-36%20(Android%2016)-brightgreen.svg?style=flat-square" alt="Target SDK 36" /></a>
-  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.1.10-purple.svg?style=flat-square" alt="Kotlin 2.1" /></a>
-  <a href="https://developer.android.com/jetpack/compose"><img src="https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.02-blueviolet.svg?style=flat-square" alt="Compose BOM" /></a>
-  <a href="https://shizuku.rikka.app"><img src="https://img.shields.io/badge/Privilege-Shizuku%20%2F%20Porter-orange.svg?style=flat-square" alt="Shizuku / Porter" /></a>
+  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.2.20-purple.svg?style=flat-square" alt="Kotlin 2.2" /></a>
+  <a href="https://developer.android.com/jetpack/compose"><img src="https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.12-blueviolet.svg?style=flat-square" alt="Compose BOM" /></a>
+  <a href="https://porter.darken.eu"><img src="https://img.shields.io/badge/Privilege-Porter%20SDK%20%2F%20Shizuku-orange.svg?style=flat-square" alt="Porter SDK / Shizuku" /></a>
 </p>
 
 ---
@@ -25,7 +25,8 @@
 
 ### ❄️ 1. True App Freezer (`pm disable-user` with Sidecar Drawer Icons & Usage Tracking)
 - **Real Freezing Engine**: Disables target packages using `pm disable-user` / `COMPONENT_ENABLED_STATE_DISABLED_USER` via Shizuku. Unlike package suspension (`pm suspend`) which leaves processes and services able to run in the background on modern Android, True Freezing completely prevents apps from running, starting background services, or consuming battery.
-- **Companion Sidecar Architecture**: Android removes launcher icons when apps are disabled. DroidMode solves this by synthesizing an on-device companion app (`dev.zax4r0.droidmode.sidecar`) that provides greyscale `<activity-alias>` entries inside the launcher's app drawer.
+- **Per-Profile Isolated Sidecar & Private Space Mode**: Each Android user/profile (Personal `u0`, Work Profile, and Android Private Space) gets its own isolated sidecar package (`dev.zax4r0.droidmode.sidecar.u<userId>`), ContentProvider authority, and broadcast channel so icons never leak or overwrite across spaces. Inside Android Private Space, DroidMode automatically switches to **Freezer-Only Mode** so global Cellular, Wi-Fi, Smart Network, Caffeine, and Animator controls never collide with your main profile.
+- **Native Porter SDK Integration**: Built natively on [Porter API](https://porter.darken.eu/developers) (`sdk-extras` + `shizuku-compat`) for direct Porter connections, managed shell execution, and Binder forwarding, while retaining automatic Shizuku / Shizuku+ compatibility.
 - **Flicker-Free Smooth Launch Splash**: Tapping a frozen app immediately displays a clean, themed launch screen with the app's icon, label, and progress indicator. The launcher drawer never flickers or reloads prematurely.
 - **Intelligent Foreground Tracking (`PACKAGE_USAGE_STATS`)**: Leverages Android's Usage Stats APIs (auto-granted via Shizuku) to detect when the launched app is actively in use in the foreground.
 - **Automatic Re-Freeze on Exit & Screen Lock**: Once you finish using the app (swipe Home, return to drawer, switch apps, or turn off the screen), DroidMode automatically re-freezes the app and restores its greyscale drawer icon.
@@ -149,8 +150,8 @@ DroidMode features a tiered permission architecture:
 ### Build Commands
 ```bash
 # Clone the repository
-git clone https://github.com/zax4r0/essentialsx.git
-cd essentialsx
+git clone https://github.com/zax4r0/DroidMode.git
+cd DroidMode
 
 # Build Sidecar Template (assets)
 ./gradlew copySidecarTemplate
@@ -176,6 +177,25 @@ Developed with care by **zax4r0**:
 
 ---
 
+## 🤝 Third-Party Credits & Open Source Licenses
+
+DroidMode is built on top of great open-source projects. Full attribution notices and license texts are provided in [`NOTICE`](NOTICE) and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md), as well as in-app under **Settings & About → Open Source Licenses**.
+
+| Library / Asset | Author / Maintainer | License |
+|:---|:---|:---|
+| [Porter API](https://github.com/d4rken-org/porter-api) (`sdk-extras`, `shizuku-compat`) | d4rken-org (Matthias Urhahn) & contributors; upstream Shizuku-API work by RikkaW & thedjchi | Apache-2.0 & MIT |
+| [ARSCLib](https://github.com/REAndroid/ARSCLib) | REAndroid & contributors | Apache-2.0 |
+| [Android `apksig`](https://android.googlesource.com/platform/tools/apksig) | The Android Open Source Project (Google) | Apache-2.0 |
+| [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) | LSPosed Developers | Apache-2.0 |
+| [AndroidX, Jetpack Compose & Material 3](https://developer.android.com/jetpack/androidx) | The Android Open Source Project (Google) | Apache-2.0 |
+| [Kotlin & Kotlinx Coroutines](https://github.com/JetBrains/kotlin) | JetBrains s.r.o. & contributors | Apache-2.0 |
+| [Roboto Flex](https://github.com/googlefonts/roboto-flex) & [Roboto Mono](https://github.com/googlefonts/RobotoMono) | Google Fonts / Font Bureau / Christian Robertson | SIL OFL 1.1 / Apache-2.0 |
+| [JUnit 4](https://junit.org/junit4/) *(test-only)* | JUnit Team | EPL-1.0 |
+
+> Earlier versions of DroidMode (`v1.0.0` – `v1.3.0-pre6`) also directly used [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) by RikkaW (MIT License), now superseded by Porter API with `shizuku-compat`.
+
+---
+
 ## 📄 License
 
-This project is open-source under the terms of the [MIT License](LICENSE).
+This project is open-source under the terms of the [MIT License](LICENSE). See [`NOTICE`](NOTICE) and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for third-party notices.

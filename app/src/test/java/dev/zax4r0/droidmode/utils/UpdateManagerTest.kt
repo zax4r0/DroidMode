@@ -82,7 +82,7 @@ class UpdateManagerTest {
 
     @Test
     fun `getWhatsNewHighlights returns structured release highlights`() {
-        val highlights = UpdateManager.getWhatsNewHighlights("1.3.0-pre7")
+        val highlights = UpdateManager.getWhatsNewHighlights("1.3.0-pre8")
         assertTrue(highlights.isNotEmpty())
         assertTrue(highlights.all { it.badge.isNotBlank() && it.title.isNotBlank() && it.description.isNotBlank() })
     }

@@ -597,6 +597,146 @@ fun AboutDialog(
     )
 }
 
+private data class ThirdPartyCredit(
+    val name: String,
+    val author: String,
+    val license: String,
+    val url: String
+)
+
+private val DROIDMODE_THIRD_PARTY_CREDITS = listOf(
+    ThirdPartyCredit(
+        name = "Porter API (sdk-extras & shizuku-compat)",
+        author = "d4rken-org (Matthias Urhahn); upstream Shizuku-API by RikkaW & thedjchi",
+        license = "Apache-2.0 & MIT",
+        url = "https://github.com/d4rken-org/porter-api"
+    ),
+    ThirdPartyCredit(
+        name = "ARSCLib",
+        author = "REAndroid & contributors",
+        license = "Apache-2.0",
+        url = "https://github.com/REAndroid/ARSCLib"
+    ),
+    ThirdPartyCredit(
+        name = "Android APK Signing Library (apksig)",
+        author = "The Android Open Source Project (Google)",
+        license = "Apache-2.0",
+        url = "https://android.googlesource.com/platform/tools/apksig"
+    ),
+    ThirdPartyCredit(
+        name = "AndroidHiddenApiBypass",
+        author = "LSPosed Developers",
+        license = "Apache-2.0",
+        url = "https://github.com/LSPosed/AndroidHiddenApiBypass"
+    ),
+    ThirdPartyCredit(
+        name = "AndroidX, Jetpack Compose & Material 3",
+        author = "The Android Open Source Project (Google)",
+        license = "Apache-2.0",
+        url = "https://developer.android.com/jetpack/androidx"
+    ),
+    ThirdPartyCredit(
+        name = "Kotlin & Kotlinx Coroutines",
+        author = "JetBrains s.r.o. & contributors",
+        license = "Apache-2.0",
+        url = "https://github.com/Kotlin/kotlinx.coroutines"
+    ),
+    ThirdPartyCredit(
+        name = "Roboto Flex & Roboto Mono",
+        author = "Google Fonts / Font Bureau / Christian Robertson",
+        license = "SIL OFL 1.1 & Apache-2.0",
+        url = "https://fonts.google.com"
+    ),
+    ThirdPartyCredit(
+        name = "Shizuku-API (Historical v1.0.0–v1.3.0-pre6)",
+        author = "RikkaW & contributors",
+        license = "MIT",
+        url = "https://github.com/RikkaApps/Shizuku-API"
+    )
+)
+
+@Composable
+fun OpenSourceLicensesDialog(
+    onDismiss: () -> Unit,
+    onOpenUrl: (String) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                "Open Source Licenses",
+                style = MaterialTheme.typography.titleLargeEmphasized
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "DroidMode is licensed under the MIT License and builds upon the following open-source libraries:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                DROIDMODE_THIRD_PARTY_CREDITS.forEach { credit ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        onClick = { onOpenUrl(credit.url) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    credit.name,
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    credit.license,
+                                    style = DroidModeTheme.text.mono,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                credit.author,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onOpenUrl("https://github.com/zax4r0/DroidMode/blob/main/THIRD_PARTY_LICENSES.md")
+                },
+                shape = CircleShape
+            ) {
+                Text("Full Notices")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shape = CircleShape) {
+                Text("Close")
+            }
+        }
+    )
+}
+
 @Composable
 fun WhatsNewDialog(
     versionName: String,

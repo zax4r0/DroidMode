@@ -1,29 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- First arm of X: Cyan neon stroke from top-left to bottom-right -->
-    <path
-        android:fillColor="#00E5FF"
-        android:pathData="M34,30 L45,30 L76,78 L65,78 Z" />
 
-    <!-- Second arm of X: Violet neon stroke from top-right to bottom-left with sharp cut -->
+    <!-- Twin Android antennae -->
     <path
-        android:fillColor="#7C4DFF"
-        android:pathData="M74,30 L63,30 L32,78 L43,78 Z" />
+        android:pathData="M41,40 L35,30"
+        android:strokeColor="#4DFFBE"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+    <path
+        android:pathData="M67,40 L73,30"
+        android:strokeColor="#4DFFBE"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
 
-    <!-- Overlapping center glow accent: Electric core bolt -->
+    <!-- Sculpted Droid dome -->
+    <path android:pathData="M30,62 C30,45.5 40.7,36 54,36 C67.3,36 78,45.5 78,62 L78,66 C78,70.4 74.4,74 70,74 L38,74 C33.6,74 30,70.4 30,66 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="36"
+                android:endX="54"
+                android:endY="74"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF4DFFBE" />
+                <item android:offset="1.0" android:color="#FF00C49A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Mode-switch pill visor -->
+    <path
+        android:fillColor="#091D1A"
+        android:pathData="M45,51 L63,51 A8,8 0 0,1 63,67 L45,67 A8,8 0 0,1 45,51 Z" />
+
+    <!-- Active mode toggle knob -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M51,46 L58,46 L55,54 L60,54 L49,64 L52,56 L47,56 Z" />
+        android:pathData="M62,59m-5.3,0a5.3,5.3 0 1,1 10.6,0a5.3,5.3 0 1,1 -10.6,0" />
 
-    <!-- Top and Bottom accent dots / cellular signals -->
+    <!-- Idle indicator dot -->
     <path
-        android:fillColor="#00E5FF"
-        android:pathData="M54,24m-2.5,0a2.5,2.5 0 1,1 5,0a2.5,2.5 0 1,1 -5,0" />
-    <path
-        android:fillColor="#7C4DFF"
-        android:pathData="M54,84m-2.5,0a2.5,2.5 0 1,1 5,0a2.5,2.5 0 1,1 -5,0" />
+        android:fillAlpha="0.85"
+        android:fillColor="#4DFFBE"
+        android:pathData="M46,59m-2.6,0a2.6,2.6 0 1,1 5.2,0a2.6,2.6 0 1,1 -5.2,0" />
 </vector>

@@ -1,0 +1,64 @@
+DroidMode
+Copyright (c) 2026 zax4r0
+
+This software is licensed under the MIT License (see LICENSE).
+
+DroidMode incorporates the following open-source third-party software components:
+
+--------------------------------------------------------------------------------
+1. Porter API (sdk, sdk-extras, protocol, shizuku-compat)
+   https://github.com/d4rken-org/porter-api
+   https://porter.darken.eu
+   - Porter SDK (protocol, sdk, sdk-extras):
+     Copyright (c) d4rken-org / Matthias Urhahn and contributors
+     Licensed under the Apache License, Version 2.0
+     (with portions of sdk and sdk-extras derived from MIT-licensed Shizuku-API code)
+   - shizuku-compat & upstream Shizuku-API protocol portions:
+     Copyright (c) RikkaW (RikkaApps/Shizuku-API) and thedjchi/Shizuku-API contributors
+     Licensed under the MIT License
+
+2. ARSCLib (io.github.reandroid:ARSCLib)
+   https://github.com/REAndroid/ARSCLib
+   Copyright (c) REAndroid and contributors
+   Licensed under the Apache License, Version 2.0
+
+3. Android APK Signing Library — apksig (com.android.tools.build:apksig)
+   https://android.googlesource.com/platform/tools/apksig
+   Copyright (c) The Android Open Source Project
+   Licensed under the Apache License, Version 2.0
+
+4. AndroidHiddenApiBypass (org.lsposed.hiddenapibypass:hiddenapibypass)
+   https://github.com/LSPosed/AndroidHiddenApiBypass
+   Copyright (c) LSPosed Developers
+   Licensed under the Apache License, Version 2.0
+
+5. AndroidX, Jetpack Compose, Material 3 & Material Icons
+   https://developer.android.com/jetpack/androidx
+   Copyright (c) The Android Open Source Project
+   Licensed under the Apache License, Version 2.0
+
+6. Kotlin Standard Library & Kotlinx Coroutines
+   https://github.com/JetBrains/kotlin
+   https://github.com/Kotlin/kotlinx.coroutines
+   Copyright (c) JetBrains s.r.o. and Kotlin Programming Language contributors
+   Licensed under the Apache License, Version 2.0
+
+7. Google Fonts (Roboto Flex & Roboto Mono)
+   - Roboto Flex: Copyright (c) The Roboto Flex Project Authors
+     Licensed under the SIL Open Font License, Version 1.1
+   - Roboto Mono: Copyright (c) Google Inc. / Christian Robertson
+     Licensed under the Apache License, Version 2.0
+
+8. JUnit 4 (Unit tests only; not distributed in release APK)
+   https://junit.org/junit4/
+   Copyright (c) JUnit Team
+   Licensed under the Eclipse Public License 1.0 (EPL-1.0)
+
+9. Historical Dependency Note (v1.0.0 – v1.3.0-pre6)
+   Earlier releases of DroidMode directly depended on Shizuku-API
+   (dev.rikka.shizuku:api and dev.rikka.shizuku:provider, MIT License,
+   Copyright (c) RikkaW, https://github.com/RikkaApps/Shizuku-API).
+   Starting in v1.3.0-pre7, DroidMode migrated to Porter API while retaining
+   Shizuku/Shizuku+ compatibility via porter-api:shizuku-compat.
+
+See THIRD_PARTY_LICENSES.md for complete license details and texts.

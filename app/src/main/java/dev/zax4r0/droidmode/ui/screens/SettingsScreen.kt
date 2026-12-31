@@ -36,6 +36,7 @@ import dev.zax4r0.droidmode.features.widgets.WifiPriorityWidgetProvider
 import dev.zax4r0.droidmode.ui.AboutDialog
 import dev.zax4r0.droidmode.ui.ChoiceDialog
 import dev.zax4r0.droidmode.ui.DroidModeTheme
+import dev.zax4r0.droidmode.ui.OpenSourceLicensesDialog
 import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
@@ -76,6 +77,7 @@ fun SettingsScreen(
     var showAnimatorVariantDialog by remember { mutableStateOf(false) }
     var showAnimatorScreen by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showLicensesDialog by remember { mutableStateOf(false) }
 
     if (showAnimatorScreen) {
         AnimatorScreen(
@@ -189,6 +191,16 @@ fun SettingsScreen(
             onDismiss = { showAboutDialog = false },
             onOpenUrl = { url ->
                 showAboutDialog = false
+                openUrl(url)
+            }
+        )
+    }
+
+    if (showLicensesDialog) {
+        OpenSourceLicensesDialog(
+            onDismiss = { showLicensesDialog = false },
+            onOpenUrl = { url ->
+                showLicensesDialog = false
                 openUrl(url)
             }
         )
@@ -845,6 +857,15 @@ fun SettingsScreen(
                     icon = Icons.AutoMirrored.Rounded.Article,
                     summary = "MIT Open Source License",
                     onClick = { openUrl("https://opensource.org/licenses/MIT") }
+                )
+            }
+
+            item(key = "about_third_party") {
+                SettingsItem(
+                    title = "Third-Party Credits & Licenses",
+                    icon = Icons.Rounded.Gavel,
+                    summary = "Porter API, ARSCLib, apksig, HiddenApiBypass, AndroidX & fonts",
+                    onClick = { showLicensesDialog = true }
                 )
             }
 
