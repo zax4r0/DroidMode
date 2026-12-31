@@ -19,6 +19,7 @@ import dev.zax4r0.droidmode.features.network.NetworkModeDrawerActivity
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkController
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkDrawerActivity
 import dev.zax4r0.droidmode.features.wifi.WifiPriorityController
+import dev.zax4r0.droidmode.utils.ProfileHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -133,6 +134,9 @@ object DroidModeWidgetsUpdater {
 
     fun handleAction(context: Context, intent: Intent) {
         val appCtx = context.applicationContext
+        if (ProfileHelper.isPrivateSpace(appCtx) && intent.action != ACTION_APP_FREEZER_TOGGLE) {
+            return
+        }
         when (intent.action) {
             ACTION_CAFFEINE_TOGGLE -> {
                 CaffeineController.init(appCtx)
@@ -209,6 +213,11 @@ object DroidModeWidgetsUpdater {
         runCatching {
             val appCtx = context.applicationContext
             val mgr = AppWidgetManager.getInstance(appCtx)
+
+            if (ProfileHelper.isPrivateSpace(appCtx)) {
+                updateAppFreezerWidgets(appCtx, mgr)
+                return
+            }
 
             updateCaffeineWidgets(appCtx, mgr)
             updateSmartNetWidgets(appCtx, mgr)

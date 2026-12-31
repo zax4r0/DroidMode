@@ -55,6 +55,7 @@ import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.ui.components.StatusShape
 import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
 import dev.zax4r0.droidmode.ui.theme.expressiveSharedAxisTransition
+import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import dev.zax4r0.droidmode.utils.UpdateManager
 import kotlinx.coroutines.launch
@@ -69,21 +70,29 @@ private data class DrawerNavItem(
 fun MainScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isPrivateSpace = remember { ProfileHelper.isPrivateSpace(context) }
+    val defaultTab = if (isPrivateSpace) 1 else 0
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(defaultTab) }
     val showWhatsNew by UpdateManager.showWhatsNew.collectAsState()
     val isShizukuAvailable by ShizukuHelper.isAvailable.collectAsState()
     val hasShizukuPermission by ShizukuHelper.hasPermission.collectAsState()
     val reducedMotion = LocalReducedMotion.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    val primaryItems = remember {
-        listOf(
-            DrawerNavItem(0, "Home", Icons.Rounded.Home),
-            DrawerNavItem(1, "App Freezer", Icons.Rounded.AcUnit),
-            DrawerNavItem(2, "Cellular & Dual SIM", Icons.Rounded.CellTower),
-            DrawerNavItem(3, "Wi-Fi Priority", Icons.Rounded.Wifi)
-        )
+    val primaryItems = remember(isPrivateSpace) {
+        if (isPrivateSpace) {
+            listOf(
+                DrawerNavItem(1, "App Freezer", Icons.Rounded.AcUnit)
+            )
+        } else {
+            listOf(
+                DrawerNavItem(0, "Home", Icons.Rounded.Home),
+                DrawerNavItem(1, "App Freezer", Icons.Rounded.AcUnit),
+                DrawerNavItem(2, "Cellular & Dual SIM", Icons.Rounded.CellTower),
+                DrawerNavItem(3, "Wi-Fi Priority", Icons.Rounded.Wifi)
+            )
+        }
     }
 
     if (showWhatsNew) {
@@ -100,8 +109,8 @@ fun MainScreen() {
         scope.launch { drawerState.close() }
     }
 
-    BackHandler(enabled = !drawerState.isOpen && selectedTab != 0) {
-        selectedTab = 0
+    BackHandler(enabled = !drawerState.isOpen && selectedTab != defaultTab) {
+        selectedTab = defaultTab
     }
 
     val shizukuStatus = when {
@@ -140,6 +149,13 @@ fun MainScreen() {
                             style = MaterialTheme.typography.headlineSmallEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (isPrivateSpace) {
+                            Text(
+                                text = "Private Space • Freezer Only",
+                                style = MaterialTheme.typography.labelMediumEmphasized,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -248,8 +264,9 @@ fun MainScreen() {
         }
     ) {
         val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
+        val effectiveTab = if (isPrivateSpace && selectedTab != 1 && selectedTab != 4) 1 else selectedTab
         AnimatedContent(
-            targetState = selectedTab,
+            targetState = effectiveTab,
             transitionSpec = {
                 expressiveSharedAxisTransition(
                     forward = targetState >= initialState,

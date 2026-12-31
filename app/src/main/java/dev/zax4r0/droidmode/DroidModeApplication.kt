@@ -8,6 +8,7 @@ import dev.zax4r0.droidmode.features.network.NetworkModeController
 import dev.zax4r0.droidmode.features.smartnet.SmartNetworkController
 import dev.zax4r0.droidmode.features.widgets.DroidModeWidgetsUpdater
 import dev.zax4r0.droidmode.features.wifi.WifiPriorityController
+import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import dev.zax4r0.droidmode.utils.UpdateManager
 import kotlinx.coroutines.CoroutineScope
@@ -22,21 +23,28 @@ class DroidModeApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val isPrivateSpace = ProfileHelper.isPrivateSpace(this)
+
         ShizukuHelper.init()
-        CaffeineController.init(this)
         AppFreezerController.init(this)
-        AnimatorController.init(this)
-        WifiPriorityController.init(this)
-        SmartNetworkController.init(this)
         UpdateManager.init(this)
+
+        if (!isPrivateSpace) {
+            CaffeineController.init(this)
+            AnimatorController.init(this)
+            WifiPriorityController.init(this)
+            SmartNetworkController.init(this)
+        }
         DroidModeWidgetsUpdater.updateAll(this)
 
         appScope.launch {
-            // Wait briefly for Shizuku binder to attach on cold process start, then populate SIM & Wi-Fi state for widgets
+            // Wait briefly for Shizuku binder to attach on cold process start
             delay(600L)
             ShizukuHelper.updateState()
-            NetworkModeController.refresh(this@DroidModeApplication)
-            WifiPriorityController.refresh(scan = false)
+            if (!isPrivateSpace) {
+                NetworkModeController.refresh(this@DroidModeApplication)
+                WifiPriorityController.refresh(scan = false)
+            }
             AppFreezerController.refresh(this@DroidModeApplication)
             DroidModeWidgetsUpdater.updateAll(this@DroidModeApplication)
         }

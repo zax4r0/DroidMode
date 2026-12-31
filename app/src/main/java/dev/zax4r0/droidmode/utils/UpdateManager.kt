@@ -147,24 +147,24 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
+            badge = "Private Space",
+            title = "Freezer-Only Mode Inside Android Private Space",
+            description = "When running inside Android Private Space, DroidMode opens directly into App Freezer and disables Cellular, Wi-Fi Priority, Smart Network, Caffeine, and Animator controllers so Private Space never collides with your main profile."
+        ),
+        WhatsNewItem(
             badge = "Isolation",
             title = "Isolated Sidecar per Profile (Personal, Work & Private Space)",
-            description = "Each Android profile now builds and installs its own isolated sidecar package, provider authority, and broadcast channel so Personal, Work Profile, and Pixel Private Space icons never collide or overwrite each other."
+            description = "Each Android profile builds and installs its own isolated sidecar package, provider authority, and broadcast channel so icons never collide or overwrite each other."
         ),
         WhatsNewItem(
             badge = "Shizuku",
-            title = "User-Scoped Freeze, Force-Stop & Permission Commands",
-            description = "All Shizuku freeze, force-stop, broadcast, Usage Access, and OTA commands are now strictly scoped to the active profile user ID."
-        ),
-        WhatsNewItem(
-            badge = "Tracker",
-            title = "Profile-Aware Auto-Freeze Tracking",
-            description = "Foreground tracking now distinguishes profile user IDs and detects switches from Work Profile or Private Space back to the main launcher."
+            title = "Direct Shizuku Banner & User-Scoped Commands",
+            description = "Authorize Shizuku right from App Freezer in Private Space, with every freeze, force-stop, broadcast, Usage Access, and OTA command strictly scoped to the active profile."
         ),
         WhatsNewItem(
             badge = "Migration",
-            title = "One-Tap Legacy Sidecar Migration & Cleanup",
-            description = "Detects older shared sidecar installs, shows the active profile badge in App Freezer, and removes leftover dummy icons safely for the current profile only."
+            title = "Clean Settings & Legacy Sidecar Migration",
+            description = "Private Space Settings keeps only OTA updates, Shizuku status, and About, while App Freezer provides one-tap migration away from legacy shared sidecars."
         )
     )
 

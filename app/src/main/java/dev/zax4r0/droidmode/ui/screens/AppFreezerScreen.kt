@@ -95,6 +95,7 @@ import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
 import dev.zax4r0.droidmode.ui.components.PolygonShape
 import dev.zax4r0.droidmode.utils.BackupRestoreManager
+import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -111,10 +112,12 @@ fun AppFreezerScreen(
     val apps by AppFreezerController.apps.collectAsState()
     val loading by AppFreezerController.isLoading.collectAsState()
     val operation by AppFreezerController.operation.collectAsState()
+    val isShizukuAvailable by ShizukuHelper.isAvailable.collectAsState()
     val hasPermission by ShizukuHelper.hasPermission.collectAsState()
     var query by remember { mutableStateOf("") }
     var isBuildingSidecar by remember { mutableStateOf(false) }
     val currentUserId = remember { SidecarBuilder.currentUserId() }
+    val isPrivateSpace = remember { ProfileHelper.isPrivateSpace(context) }
     val profileLabel = remember { SidecarBuilder.getProfileLabel(context, currentUserId) }
     var sidecarInstalled by remember { mutableStateOf(SidecarBuilder.isSidecarInstalled(context, currentUserId)) }
     var legacySidecarInstalled by remember { mutableStateOf(SidecarBuilder.isLegacySidecarInstalled(context)) }
@@ -380,15 +383,64 @@ fun AppFreezerScreen(
                     }
                 }
 
-                FilledTonalIconButton(
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context, AppFreezerWidgetProvider::class.java, "App Freezer"
-                        )
-                    },
-                    enabled = selected.isNotEmpty()
+                if (!isPrivateSpace) {
+                    FilledTonalIconButton(
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context, AppFreezerWidgetProvider::class.java, "App Freezer"
+                            )
+                        },
+                        enabled = selected.isNotEmpty()
+                    ) {
+                        Icon(Icons.Rounded.Widgets, "Pin Widget")
+                    }
+                }
+            }
+
+            if (!hasPermission) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    Icon(Icons.Rounded.Widgets, "Pin Widget")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (isShizukuAvailable) "Shizuku permission required" else "Shizuku not running",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                if (isShizukuAvailable) {
+                                    "Grant Shizuku access in $profileLabel to freeze apps and sync isolated drawer icons."
+                                } else {
+                                    "Start Shizuku, then tap Check to enable App Freezer in $profileLabel."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Button(
+                            shape = CircleShape,
+                            onClick = {
+                                if (isShizukuAvailable) {
+                                    ShizukuHelper.requestPermission()
+                                } else {
+                                    ShizukuHelper.updateState()
+                                }
+                            }
+                        ) {
+                            Text(if (isShizukuAvailable) "Grant" else "Check")
+                        }
+                    }
                 }
             }
 

@@ -45,6 +45,7 @@ import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.ui.components.StatusShape
 import dev.zax4r0.droidmode.ui.components.WavyDownloadProgress
+import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.QuickSettingsTileManager
 import dev.zax4r0.droidmode.utils.SettingsHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
@@ -58,6 +59,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isPrivateSpace = remember { ProfileHelper.isPrivateSpace(context) }
 
     val isPorterRunning by ShizukuHelper.isAvailable.collectAsState()
     val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
@@ -470,277 +472,279 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "cat_power_tools") {
-                SettingsCategory("Power Tools")
-            }
+            if (!isPrivateSpace) {
+                item(key = "cat_power_tools") {
+                    SettingsCategory("Power Tools")
+                }
 
-            item(key = "tool_animator") {
-                SettingsItem(
-                    title = "System Speed & Animation Scales",
-                    icon = Icons.Rounded.Speed,
-                    summary = "Configure Window, Transition, Duration scales with Live Motion Sandbox",
-                    onClick = { showAnimatorScreen = true }
-                )
-            }
+                item(key = "tool_animator") {
+                    SettingsItem(
+                        title = "System Speed & Animation Scales",
+                        icon = Icons.Rounded.Speed,
+                        summary = "Configure Window, Transition, Duration scales with Live Motion Sandbox",
+                        onClick = { showAnimatorScreen = true }
+                    )
+                }
 
-            item(key = "cat_tiles") {
-                SettingsCategory("Quick Settings Tiles")
-            }
+                item(key = "cat_tiles") {
+                    SettingsCategory("Quick Settings Tiles")
+                }
 
-            item(key = "tile_caffeine") {
-                SettingsItem(
-                    title = "Caffeine Tile",
-                    icon = Icons.Rounded.LocalCafe,
-                    summary = "Choose variant (Toggle vs Cycle) • Appends to end of QS panel",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = { showCaffeineVariantDialog = true },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                item(key = "tile_caffeine") {
+                    SettingsItem(
+                        title = "Caffeine Tile",
+                        icon = Icons.Rounded.LocalCafe,
+                        summary = "Choose variant (Toggle vs Cycle) • Appends to end of QS panel",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = { showCaffeineVariantDialog = true },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = { showCaffeineVariantDialog = true }
+                    )
+                }
+
+                item(key = "tile_smart_net") {
+                    SettingsItem(
+                        title = "Smart Network Tile",
+                        icon = Icons.Rounded.AutoAwesome,
+                        summary = "Tap to toggle or open tray • Hold tile to open Smart Wi-Fi/Data/5G Tray",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = { showSmartNetTileDialog = true },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = { showSmartNetTileDialog = true }
+                    )
+                }
+
+                item(key = "tile_network") {
+                    SettingsItem(
+                        title = "Network & SIM Tile",
+                        icon = Icons.Rounded.CellTower,
+                        summary = "Choose variant (Network Drawer vs Data SIM) • Appends to end of QS panel",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = { showNetworkVariantDialog = true },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = { showNetworkVariantDialog = true }
+                    )
+                }
+
+                item(key = "tile_animator") {
+                    SettingsItem(
+                        title = "Animation Speed Tile",
+                        icon = Icons.Rounded.Speed,
+                        summary = "Choose variant (Speed Boost vs Off) • Appends to end of QS panel",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = { showAnimatorVariantDialog = true },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = { showAnimatorVariantDialog = true }
+                    )
+                }
+
+                item(key = "cat_widgets") {
+                    SettingsCategory("Home Screen Widgets")
+                }
+
+                item(key = "widget_control_bar") {
+                    SettingsItem(
+                        title = "DroidMode 4×1 Control Bar",
+                        icon = Icons.Rounded.Widgets,
+                        summary = "All-in-one dock: Caffeine, Smart Net, 5G/SIM Drawer & Wi-Fi Priority",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = {
+                                    DroidModeWidgetsUpdater.requestPinWidget(
+                                        context,
+                                        DroidModeBarWidgetProvider::class.java,
+                                        "DroidMode 4×1 Control Bar"
+                                    )
+                                },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context,
+                                DroidModeBarWidgetProvider::class.java,
+                                "DroidMode 4×1 Control Bar"
+                            )
                         }
-                    },
-                    onClick = { showCaffeineVariantDialog = true }
-                )
-            }
+                    )
+                }
 
-            item(key = "tile_smart_net") {
-                SettingsItem(
-                    title = "Smart Network Tile",
-                    icon = Icons.Rounded.AutoAwesome,
-                    summary = "Tap to toggle or open tray • Hold tile to open Smart Wi-Fi/Data/5G Tray",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = { showSmartNetTileDialog = true },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                item(key = "widget_caffeine") {
+                    SettingsItem(
+                        title = "Caffeine Widget (2×1)",
+                        icon = Icons.Rounded.LocalCafe,
+                        summary = "Tap card to toggle Awake • Tap badge to cycle 5m / 10m / 30m / 1h / ∞",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = {
+                                    DroidModeWidgetsUpdater.requestPinWidget(
+                                        context,
+                                        CaffeineWidgetProvider::class.java,
+                                        "Caffeine Widget"
+                                    )
+                                },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context,
+                                CaffeineWidgetProvider::class.java,
+                                "Caffeine Widget"
+                            )
                         }
-                    },
-                    onClick = { showSmartNetTileDialog = true }
-                )
-            }
+                    )
+                }
 
-            item(key = "tile_network") {
-                SettingsItem(
-                    title = "Network & SIM Tile",
-                    icon = Icons.Rounded.CellTower,
-                    summary = "Choose variant (Network Drawer vs Data SIM) • Appends to end of QS panel",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = { showNetworkVariantDialog = true },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                item(key = "widget_app_freezer") {
+                    SettingsItem(
+                        title = "App Freezer Widget (2×1)",
+                        icon = Icons.Rounded.AcUnit,
+                        summary = "One tap freezes all selected apps; tap again when all are frozen to unfreeze them",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = {
+                                    DroidModeWidgetsUpdater.requestPinWidget(
+                                        context,
+                                        AppFreezerWidgetProvider::class.java,
+                                        "App Freezer Widget"
+                                    )
+                                },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context,
+                                AppFreezerWidgetProvider::class.java,
+                                "App Freezer Widget"
+                            )
                         }
-                    },
-                    onClick = { showNetworkVariantDialog = true }
-                )
-            }
+                    )
+                }
 
-            item(key = "tile_animator") {
-                SettingsItem(
-                    title = "Animation Speed Tile",
-                    icon = Icons.Rounded.Speed,
-                    summary = "Choose variant (Speed Boost vs Off) • Appends to end of QS panel",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = { showAnimatorVariantDialog = true },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Add", style = MaterialTheme.typography.labelMediumEmphasized)
+                item(key = "widget_smart_net") {
+                    SettingsItem(
+                        title = "Smart Network Widget (2×1)",
+                        icon = Icons.Rounded.AutoAwesome,
+                        summary = "Tap card to toggle engine • Tap Tray badge to open Smart Network Drawer",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = {
+                                    DroidModeWidgetsUpdater.requestPinWidget(
+                                        context,
+                                        SmartNetworkWidgetProvider::class.java,
+                                        "Smart Network Widget"
+                                    )
+                                },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context,
+                                SmartNetworkWidgetProvider::class.java,
+                                "Smart Network Widget"
+                            )
                         }
-                    },
-                    onClick = { showAnimatorVariantDialog = true }
-                )
-            }
+                    )
+                }
 
-            item(key = "cat_widgets") {
-                SettingsCategory("Home Screen Widgets")
-            }
-
-            item(key = "widget_control_bar") {
-                SettingsItem(
-                    title = "DroidMode 4×1 Control Bar",
-                    icon = Icons.Rounded.Widgets,
-                    summary = "All-in-one dock: Caffeine, Smart Net, 5G/SIM Drawer & Wi-Fi Priority",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = {
-                                DroidModeWidgetsUpdater.requestPinWidget(
-                                    context,
-                                    DroidModeBarWidgetProvider::class.java,
-                                    "DroidMode 4×1 Control Bar"
-                                )
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                item(key = "widget_network_sim") {
+                    SettingsItem(
+                        title = "Network & Data SIM Widget (2×1)",
+                        icon = Icons.Rounded.CellTower,
+                        summary = "Tap card for 5G/4G Mode Drawer • Tap SIM Switch badge to change Data SIM",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = {
+                                    DroidModeWidgetsUpdater.requestPinWidget(
+                                        context,
+                                        NetworkSimWidgetProvider::class.java,
+                                        "Network & Data SIM Widget"
+                                    )
+                                },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context,
+                                NetworkSimWidgetProvider::class.java,
+                                "Network & Data SIM Widget"
+                            )
                         }
-                    },
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context,
-                            DroidModeBarWidgetProvider::class.java,
-                            "DroidMode 4×1 Control Bar"
-                        )
-                    }
-                )
-            }
+                    )
+                }
 
-            item(key = "widget_caffeine") {
-                SettingsItem(
-                    title = "Caffeine Widget (2×1)",
-                    icon = Icons.Rounded.LocalCafe,
-                    summary = "Tap card to toggle Awake • Tap badge to cycle 5m / 10m / 30m / 1h / ∞",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = {
-                                DroidModeWidgetsUpdater.requestPinWidget(
-                                    context,
-                                    CaffeineWidgetProvider::class.java,
-                                    "Caffeine Widget"
-                                )
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                item(key = "widget_wifi_priority") {
+                    SettingsItem(
+                        title = "Wi-Fi Priority Widget (2×1)",
+                        icon = Icons.Rounded.Wifi,
+                        summary = "Tap card to toggle auto-switch • Tap Switch badge for #1 Wi-Fi in range",
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = {
+                                    DroidModeWidgetsUpdater.requestPinWidget(
+                                        context,
+                                        WifiPriorityWidgetProvider::class.java,
+                                        "Wi-Fi Priority Widget"
+                                    )
+                                },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
+                            }
+                        },
+                        onClick = {
+                            DroidModeWidgetsUpdater.requestPinWidget(
+                                context,
+                                WifiPriorityWidgetProvider::class.java,
+                                "Wi-Fi Priority Widget"
+                            )
                         }
-                    },
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context,
-                            CaffeineWidgetProvider::class.java,
-                            "Caffeine Widget"
-                        )
-                    }
-                )
-            }
-
-            item(key = "widget_app_freezer") {
-                SettingsItem(
-                    title = "App Freezer Widget (2×1)",
-                    icon = Icons.Rounded.AcUnit,
-                    summary = "One tap freezes all selected apps; tap again when all are frozen to unfreeze them",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = {
-                                DroidModeWidgetsUpdater.requestPinWidget(
-                                    context,
-                                    AppFreezerWidgetProvider::class.java,
-                                    "App Freezer Widget"
-                                )
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
-                        }
-                    },
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context,
-                            AppFreezerWidgetProvider::class.java,
-                            "App Freezer Widget"
-                        )
-                    }
-                )
-            }
-
-            item(key = "widget_smart_net") {
-                SettingsItem(
-                    title = "Smart Network Widget (2×1)",
-                    icon = Icons.Rounded.AutoAwesome,
-                    summary = "Tap card to toggle engine • Tap Tray badge to open Smart Network Drawer",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = {
-                                DroidModeWidgetsUpdater.requestPinWidget(
-                                    context,
-                                    SmartNetworkWidgetProvider::class.java,
-                                    "Smart Network Widget"
-                                )
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
-                        }
-                    },
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context,
-                            SmartNetworkWidgetProvider::class.java,
-                            "Smart Network Widget"
-                        )
-                    }
-                )
-            }
-
-            item(key = "widget_network_sim") {
-                SettingsItem(
-                    title = "Network & Data SIM Widget (2×1)",
-                    icon = Icons.Rounded.CellTower,
-                    summary = "Tap card for 5G/4G Mode Drawer • Tap SIM Switch badge to change Data SIM",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = {
-                                DroidModeWidgetsUpdater.requestPinWidget(
-                                    context,
-                                    NetworkSimWidgetProvider::class.java,
-                                    "Network & Data SIM Widget"
-                                )
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
-                        }
-                    },
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context,
-                            NetworkSimWidgetProvider::class.java,
-                            "Network & Data SIM Widget"
-                        )
-                    }
-                )
-            }
-
-            item(key = "widget_wifi_priority") {
-                SettingsItem(
-                    title = "Wi-Fi Priority Widget (2×1)",
-                    icon = Icons.Rounded.Wifi,
-                    summary = "Tap card to toggle auto-switch • Tap Switch badge for #1 Wi-Fi in range",
-                    trailing = {
-                        FilledTonalButton(
-                            onClick = {
-                                DroidModeWidgetsUpdater.requestPinWidget(
-                                    context,
-                                    WifiPriorityWidgetProvider::class.java,
-                                    "Wi-Fi Priority Widget"
-                                )
-                            },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) {
-                            Text("Pin", style = MaterialTheme.typography.labelMediumEmphasized)
-                        }
-                    },
-                    onClick = {
-                        DroidModeWidgetsUpdater.requestPinWidget(
-                            context,
-                            WifiPriorityWidgetProvider::class.java,
-                            "Wi-Fi Priority Widget"
-                        )
-                    }
-                )
+                    )
+                }
             }
 
             item(key = "cat_permissions") {
@@ -752,6 +756,7 @@ fun SettingsScreen(
                     title = "Porter / Shizuku Service",
                     icon = Icons.Rounded.VerifiedUser,
                     summary = when {
+                        hasPorterPermission && isPrivateSpace -> "Granted & Running • App Freezer & isolated sidecar active"
                         hasPorterPermission -> "Granted & Running • Full telephony & Wi-Fi control active"
                         isPorterRunning -> "Running • Tap to grant permission"
                         else -> "Not running • Start Porter / Shizuku for privileged controls"
@@ -773,27 +778,29 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "perm_write_secure") {
-                SettingsItem(
-                    title = "Write Secure Settings",
-                    icon = Icons.Rounded.Security,
-                    summary = if (hasWriteSecure || hasPorterPermission) {
-                        "Active • System animation scales unlocked"
-                    } else {
-                        "Not granted • Grant Porter permission to auto-unlock"
-                    },
-                    trailing = {
-                        StatusShape(
-                            status = if (hasWriteSecure || hasPorterPermission) {
-                                ExpressiveStatus.Success
-                            } else {
-                                ExpressiveStatus.Warning
-                            },
-                            size = 28.dp
-                        )
-                    },
-                    onClick = { ShizukuHelper.updateState() }
-                )
+            if (!isPrivateSpace) {
+                item(key = "perm_write_secure") {
+                    SettingsItem(
+                        title = "Write Secure Settings",
+                        icon = Icons.Rounded.Security,
+                        summary = if (hasWriteSecure || hasPorterPermission) {
+                            "Active • System animation scales unlocked"
+                        } else {
+                            "Not granted • Grant Porter permission to auto-unlock"
+                        },
+                        trailing = {
+                            StatusShape(
+                                status = if (hasWriteSecure || hasPorterPermission) {
+                                    ExpressiveStatus.Success
+                                } else {
+                                    ExpressiveStatus.Warning
+                                },
+                                size = 28.dp
+                            )
+                        },
+                        onClick = { ShizukuHelper.updateState() }
+                    )
+                }
             }
 
             item(key = "cat_about") {

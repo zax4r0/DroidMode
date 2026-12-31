@@ -1,7 +1,6 @@
 package dev.zax4r0.droidmode.features.freezer
 
 import android.content.Context
-import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
@@ -9,13 +8,11 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.os.Build
-import android.os.Process
-import android.os.UserManager
 import android.util.Log
 import com.android.apksig.ApkSigner
 import com.reandroid.apk.ApkModule
 import com.reandroid.archive.ByteInputSource
+import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,28 +71,8 @@ object SidecarBuilder {
         context.packageManager.getPackageInfo(packageName, 0) != null
     }.getOrDefault(false)
 
-    fun getProfileLabel(context: Context, userId: Int = currentUserId()): String {
-        if (userId == 0) return "Personal"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            val userType = runCatching {
-                val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
-                launcherApps?.getLauncherUserInfo(Process.myUserHandle())?.userType
-            }.getOrNull()
-            when (userType) {
-                UserManager.USER_TYPE_PROFILE_PRIVATE -> return "Private Space"
-                UserManager.USER_TYPE_PROFILE_MANAGED -> return "Work Profile"
-                UserManager.USER_TYPE_PROFILE_CLONE -> return "Clone Profile"
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val isManaged = runCatching {
-                val um = context.getSystemService(Context.USER_SERVICE) as? UserManager
-                um?.isManagedProfile == true
-            }.getOrDefault(false)
-            if (isManaged) return "Work Profile"
-        }
-        return "Profile u$userId"
-    }
+    fun getProfileLabel(context: Context, userId: Int = currentUserId()): String =
+        ProfileHelper.getProfileLabel(context, userId)
 
     fun sanitizePackageName(packageName: String): String =
         packageName.replace('.', '_')

@@ -15,8 +15,8 @@ android {
         applicationId = "dev.zax4r0.droidmode"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.3.0-pre5"
+        versionCode = 32
+        versionName = "1.3.0-pre6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
