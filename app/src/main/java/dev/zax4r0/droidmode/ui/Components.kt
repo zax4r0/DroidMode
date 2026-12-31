@@ -606,6 +606,18 @@ private data class ThirdPartyCredit(
 
 private val DROIDMODE_THIRD_PARTY_CREDITS = listOf(
     ThirdPartyCredit(
+        name = "Essentials (sameerasw/essentials)",
+        author = "Sameera Sandakelum — Caffeine, Animator, Data SIM & Freezer patterns",
+        license = "MIT",
+        url = "https://github.com/sameerasw/essentials"
+    ),
+    ThirdPartyCredit(
+        name = "NetworkSwitch (UX Inspiration)",
+        author = "aunchagaonkar — Quick Settings 5G/4G switch concept (no code copied)",
+        license = "GPL-3.0 (Ref)",
+        url = "https://github.com/aunchagaonkar/NetworkSwitch"
+    ),
+    ThirdPartyCredit(
         name = "Porter API (sdk-extras & shizuku-compat)",
         author = "d4rken-org (Matthias Urhahn); upstream Shizuku-API by RikkaW & thedjchi",
         license = "Apache-2.0 & MIT",

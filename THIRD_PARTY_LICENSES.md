@@ -23,7 +23,12 @@ DroidMode is released under the [MIT License](LICENSE). It makes use of the foll
 |:---|:---|:---|:---|
 | **JUnit 4** | `junit:junit:4.13.2` ([junit.org](https://junit.org/junit4/)) | JUnit Team | Eclipse Public License 1.0 (EPL-1.0) |
 
-## Historical Dependencies & Acknowledgments
+## Upstream Projects, Inspiration & Historical Acknowledgments
+
+| Project | Author / Maintainer | License | Attribution |
+|:---|:---|:---|:---|
+| **Essentials** ([sameerasw/essentials](https://github.com/sameerasw/essentials)) | Sameera Sandakelum (`sameerasw`) | MIT | DroidMode originally started as `EssentialsX`, inspired by and adapting feature patterns from Essentials (Caffeine wake-lock service & tile, Custom Animation Scales, Data SIM switching, and App Freezer UI/concepts). Copyright (c) 2025–2026 Sameera Sandakelum. |
+| **NetworkSwitch** ([aunchagaonkar/NetworkSwitch](https://github.com/aunchagaonkar/NetworkSwitch)) | `aunchagaonkar` | GPL-3.0 | Acknowledged as inspiration for one-tap Quick Settings 5G/4G preferred network mode switching UX. **No source code from NetworkSwitch is copied or incorporated** — DroidMode implements preferred network mode switching independently via `cmd phone` and `dumpsys isub`, keeping DroidMode cleanly MIT-licensed. |
 
 - **Shizuku-API (`dev.rikka.shizuku:api` & `:provider`, v1.0.0 – v1.3.0-pre6)** — Copyright (c) RikkaW ([RikkaApps/Shizuku-API](https://github.com/RikkaApps/Shizuku-API)), licensed under the **MIT License**. Replaced in `v1.3.0-pre7` by Porter API (`sdk-extras` + `shizuku-compat`).
 - **Porter** — An independent continuation of Shizuku by d4rken ([porter.darken.eu](https://porter.darken.eu)).
@@ -153,6 +158,34 @@ Applies to: `porter-api:shizuku-compat` and upstream Shizuku-API derived code (`
 MIT License
 
 Copyright (c) RikkaW and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT License (Essentials — `sameerasw/essentials`)
+
+Applies to feature patterns and concepts adapted from [sameerasw/essentials](https://github.com/sameerasw/essentials).
+
+```text
+MIT License
+
+Copyright (c) 2025-2026 Sameera Sandakelum
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

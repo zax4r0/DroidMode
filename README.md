@@ -177,9 +177,18 @@ Developed with care by **zax4r0**:
 
 ---
 
-## 🤝 Third-Party Credits & Open Source Licenses
+## 🤝 Third-Party Credits, Inspiration & Open Source Licenses
 
-DroidMode is built on top of great open-source projects. Full attribution notices and license texts are provided in [`NOTICE`](NOTICE) and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md), as well as in-app under **Settings & About → Open Source Licenses**.
+DroidMode is built on top of and inspired by great open-source projects. Full attribution notices and license texts are provided in [`NOTICE`](NOTICE) and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md), as well as in-app under **Settings & About → Open Source Licenses**.
+
+### Upstream Projects & Inspiration
+
+| Project | Author | License | Attribution |
+|:---|:---|:---|:---|
+| [Essentials](https://github.com/sameerasw/essentials) | Sameera Sandakelum (`sameerasw`) | MIT | Feature design, UI concepts, and patterns for Caffeine, Custom Animation Scales, Data SIM switching, and App Freezer (DroidMode originally started as `EssentialsX`). Copyright (c) 2025–2026 Sameera Sandakelum. |
+| [NetworkSwitch](https://github.com/aunchagaonkar/NetworkSwitch) | `aunchagaonkar` | GPL-3.0 | Inspiration for one-tap Quick Settings 5G/4G preferred network mode switching UX. *(DroidMode implements network switching independently via `cmd phone` & `dumpsys isub`; no GPL-3.0 source code from NetworkSwitch is copied or incorporated.)* |
+
+### Libraries & Assets
 
 | Library / Asset | Author / Maintainer | License |
 |:---|:---|:---|

@@ -54,7 +54,23 @@ DroidMode incorporates the following open-source third-party software components
    Copyright (c) JUnit Team
    Licensed under the Eclipse Public License 1.0 (EPL-1.0)
 
-9. Historical Dependency Note (v1.0.0 – v1.3.0-pre6)
+9. Essentials (sameerasw/essentials)
+   https://github.com/sameerasw/essentials
+   Copyright (c) 2025-2026 Sameera Sandakelum (sameerasw.com)
+   Licensed under the MIT License
+   DroidMode originally began as EssentialsX, inspired by and adapting feature
+   patterns from Essentials (Caffeine wake-lock service & tile, Custom Animator
+   scales, Data SIM switching, and App Freezer UI/concepts).
+
+10. NetworkSwitch (aunchagaonkar/NetworkSwitch) — Inspiration Only
+   https://github.com/aunchagaonkar/NetworkSwitch
+   Licensed under the GNU General Public License v3.0 (GPL-3.0)
+   Acknowledged as inspiration for one-tap Quick Settings 5G/4G preferred
+   network mode switching UX. No source code from NetworkSwitch is copied or
+   incorporated into DroidMode; DroidMode uses an independent clean-room
+   `cmd phone` and `dumpsys isub` implementation.
+
+11. Historical Dependency Note (v1.0.0 – v1.3.0-pre6)
    Earlier releases of DroidMode directly depended on Shizuku-API
    (dev.rikka.shizuku:api and dev.rikka.shizuku:provider, MIT License,
    Copyright (c) RikkaW, https://github.com/RikkaApps/Shizuku-API).
