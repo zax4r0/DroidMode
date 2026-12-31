@@ -31,6 +31,9 @@ internal class SmartNetworkWifiFailover(
         nowMs: Long,
         preset: SmartNetworkController.SensitivityPreset
     ) {
+        if (SuiteNetworkBridge.shouldPauseSwitching()) {
+            return
+        }
         if (!SmartNetworkController.autoWifiDataEnabled.value || !ShizukuHelper.hasPorterPermission() || isProbingWifiRecovery) {
             return
         }
@@ -83,6 +86,9 @@ internal class SmartNetworkWifiFailover(
     }
 
     private fun probeWifiRecovery() {
+        if (SuiteNetworkBridge.shouldPauseSwitching()) {
+            return
+        }
         isProbingWifiRecovery = true
         serviceScope.launch {
             try {

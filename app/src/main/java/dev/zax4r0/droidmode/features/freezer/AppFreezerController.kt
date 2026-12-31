@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import dev.zax4r0.droidmode.features.widgets.DroidModeWidgetsUpdater
 import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
+import dev.zax4r0.suite.ipc.SuiteContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,7 @@ object AppFreezerController {
         "eu.darken.porter",
         "com.google.android.safetycore",
         "com.google.android.contactkeys"
-    )
+    ) + SuiteContract.Packages.FREEZER_PROTECTED
 
     private val _apps = MutableStateFlow<List<FreezableApp>>(emptyList())
     val apps: StateFlow<List<FreezableApp>> = _apps

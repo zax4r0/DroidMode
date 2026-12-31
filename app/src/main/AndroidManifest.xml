@@ -194,6 +194,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Suite IPC Bridge: holds and host Doze state -->
+        <receiver
+            android:name=".features.smartnet.SuiteNetworkReceiver"
+            android:exported="true"
+            android:permission="dev.zax4r0.suite.permission.IPC">
+            <intent-filter>
+                <action android:name="dev.zax4r0.suite.action.HOLD_ACQUIRE" />
+                <action android:name="dev.zax4r0.suite.action.HOLD_RELEASE" />
+                <action android:name="dev.zax4r0.suite.action.DOZE_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Home Screen Widgets (AppWidgetProviders matching Quick Settings items) -->
         <receiver
             android:name=".features.widgets.CaffeineWidgetProvider"

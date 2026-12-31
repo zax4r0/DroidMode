@@ -111,6 +111,9 @@ internal class SmartNetworkSwitcher(
         nowMs: Long,
         preset: SmartNetworkController.SensitivityPreset
     ) {
+        if (SuiteNetworkBridge.shouldPauseSwitching()) {
+            return
+        }
         // Only downgrade 5G->4G for RF degradation, never for an expired data pack on clean 5G.
         if (!SmartNetworkController.auto5g4gEnabled.value || defaultSimSnap == null || !defaultSimSnap.hasInternet) {
             return
@@ -168,6 +171,9 @@ internal class SmartNetworkSwitcher(
         nowMs: Long,
         preset: SmartNetworkController.SensitivityPreset
     ): Boolean {
+        if (SuiteNetworkBridge.shouldPauseSwitching()) {
+            return false
+        }
         if (!SmartNetworkController.autoSimSwitchEnabled.value || activeSims.size < 2 || defaultSimSnap == null) {
             return false
         }

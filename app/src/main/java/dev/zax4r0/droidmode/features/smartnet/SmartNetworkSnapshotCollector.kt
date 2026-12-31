@@ -147,7 +147,7 @@ internal class SmartNetworkSnapshotCollector(
         nowMs: Long
     ): Int? {
         // Lightweight HTTP 204 heartbeat detects expired data packs even on 5-bar 5G.
-        if (sim.isDefaultData && !isWifiActive && screenOn) {
+        if (sim.isDefaultData && !isWifiActive && screenOn && !SuiteNetworkBridge.shouldPauseProbes()) {
             val cached = simLatencyCache[sim.subId]
             val cacheTtl = if ((simProbeFailuresMap[sim.subId] ?: 0) > 0 || !isActiveNetworkValidated) {
                 10_000L
@@ -191,7 +191,7 @@ internal class SmartNetworkSnapshotCollector(
         val linkSpeed = wifiInfo?.linkSpeed?.coerceAtLeast(1) ?: 72
 
         val prelimScore = NetworkQualityScorer.computeWifiRawScore(rssi, linkSpeed, isValidated, null)
-        val latencyMs = if (isScreenOn() && (prelimScore < 55 || !isValidated)) {
+        val latencyMs = if (isScreenOn() && !SuiteNetworkBridge.shouldPauseProbes() && (prelimScore < 55 || !isValidated)) {
             val cached = wifiLatencyCache
             if (cached != null && nowMs - cached.first < SmartNetworkProbes.PROBE_CACHE_TTL_MS) {
                 cached.second
