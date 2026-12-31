@@ -32,8 +32,14 @@ import dev.zax4r0.droidmode.ui.PorterSearchBar
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
 import dev.zax4r0.droidmode.ui.SettingsSwitch
-import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ConnectedGroupPosition
+import dev.zax4r0.droidmode.ui.components.ExpressiveHeroSection
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconWell
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
+import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
+import dev.zax4r0.droidmode.ui.components.connectedGroupShape
+import dev.zax4r0.droidmode.ui.components.groupPositionFor
+import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -260,62 +266,20 @@ fun WifiPriorityScreen(
                         val idx = networks.indexOfFirst { it.ssid == connectedSsid }
                         if (idx >= 0) "#${idx + 1}" else "Active"
                     }
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            ExpressiveIconBadge(
-                                icon = Icons.Rounded.Wifi,
-                                isActive = true,
-                                size = 48.dp,
-                                iconSize = 24.dp,
-                                activePolygon = MaterialShapes.Cookie12Sided,
-                                activeContainerColor = MaterialTheme.colorScheme.primary,
-                                activeContentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "Connected Now",
-                                        style = MaterialTheme.typography.labelMediumEmphasized,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                    ) {
-                                        Text(
-                                            text = "Priority $rank",
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmallEmphasized,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = connectedSsid!!,
-                                    style = MaterialTheme.typography.titleLargeEmphasized,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+                    val inRangeSavedCount = remember(networks, inRange) {
+                        networks.count { it.ssid in inRange }
                     }
+                    Spacer(Modifier.height(4.dp))
+                    ExpressiveHeroSection(
+                        label = "Connected Wi-Fi",
+                        metric = rank,
+                        unit = "priority",
+                        detail = "$connectedSsid · $inRangeSavedCount saved in range",
+                        icon = Icons.Rounded.Wifi,
+                        badgePolygon = MaterialShapes.Sunny,
+                        palette = rememberHeroPalette(HeroAccentStyle.Primary),
+                        dashedSignalArc = true,
+                    )
                 }
             }
 
@@ -350,7 +314,7 @@ fun WifiPriorityScreen(
                     )
                 }
             } else {
-                itemsIndexed(filteredNetworks, key = { _, network -> network.ssid }) { _, network ->
+                itemsIndexed(filteredNetworks, key = { _, network -> network.ssid }) { listIndex, network ->
                     val trueRank = remember(networks, network.ssid) {
                         networks.indexOfFirst { it.ssid == network.ssid } + 1
                     }
@@ -361,6 +325,7 @@ fun WifiPriorityScreen(
                         isConnected = network.ssid == connectedSsid,
                         isInRange = network.ssid in inRange,
                         showDragHandle = !isFiltering,
+                        position = if (isDragging) ConnectedGroupPosition.Single else groupPositionFor(listIndex, filteredNetworks.size),
                         onPromoteToTop = if (trueRank > 1) {
                             {
                                 scope.launch {
@@ -412,15 +377,11 @@ private fun WifiNetworkCard(
     isConnected: Boolean,
     isInRange: Boolean,
     showDragHandle: Boolean,
+    position: ConnectedGroupPosition = ConnectedGroupPosition.Single,
     onPromoteToTop: (() -> Unit)?,
     modifier: Modifier,
     dragHandle: Modifier
 ) {
-    val borderColor = if (isConnected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    }
     val status = when {
         isConnected -> "Connected"
         isInRange -> "In range"
@@ -430,28 +391,30 @@ private fun WifiNetworkCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(20.dp),
+            .padding(horizontal = 16.dp, vertical = 1.5.dp),
+        shape = connectedGroupShape(position),
         color = if (isConnected) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        border = BorderStroke(1.dp, borderColor)
+        border = if (isConnected) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+        } else null
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 68.dp)
                 .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ExpressiveIconBadge(
+            ExpressiveIconWell(
                 icon = if (isConnected || isInRange) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
                 isActive = isConnected,
-                size = 38.dp,
-                iconSize = 18.dp,
-                activePolygon = MaterialShapes.Cookie9Sided
+                size = 42.dp,
+                iconSize = 20.dp,
             )
 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {

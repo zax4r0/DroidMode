@@ -29,6 +29,7 @@ class UpdateManagerTest {
         assertTrue(UpdateManager.isNewerVersion("1.2.4", "1.3.0"))
         assertTrue(UpdateManager.isNewerVersion("1.3.0", "1.3.1"))
         assertTrue(UpdateManager.isNewerVersion("1.3.1", "1.3.2"))
+        assertTrue(UpdateManager.isNewerVersion("1.3.2", "1.3.3"))
 
         // Stable -> Beta of SAME base version is NOT an upgrade
         assertFalse(UpdateManager.isNewerVersion("1.1.0", "1.1.0-beta.2"))
@@ -86,7 +87,7 @@ class UpdateManagerTest {
 
     @Test
     fun `getWhatsNewHighlights returns structured release highlights`() {
-        val highlights = UpdateManager.getWhatsNewHighlights("1.3.2")
+        val highlights = UpdateManager.getWhatsNewHighlights("1.3.3")
         assertTrue(highlights.isNotEmpty())
         assertTrue(highlights.all { it.badge.isNotBlank() && it.title.isNotBlank() && it.description.isNotBlank() })
     }

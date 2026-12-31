@@ -29,9 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.R
+import dev.zax4r0.droidmode.ui.components.ConnectedGroupPosition
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
+import dev.zax4r0.droidmode.ui.components.ExpressiveIconWell
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.ui.components.StatusShape
+import dev.zax4r0.droidmode.ui.components.connectedGroupShape
 import dev.zax4r0.droidmode.utils.UpdateManager
 
 /** Widest single-pane content column on tablets and unfolded foldables, matching LibreWrist. */
@@ -324,6 +327,7 @@ fun SettingsItem(
     icon: ImageVector? = null,
     summary: String? = null,
     enabled: Boolean = true,
+    position: ConnectedGroupPosition = ConnectedGroupPosition.Single,
     onClick: () -> Unit,
     trailing: @Composable (() -> Unit)? = null
 ) {
@@ -332,6 +336,7 @@ fun SettingsItem(
         icon = icon,
         summary = summary,
         enabled = enabled,
+        position = position,
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
         trailing = trailing
     )
@@ -344,6 +349,7 @@ fun SettingsSwitch(
     checked: Boolean,
     summary: String? = null,
     enabled: Boolean = true,
+    position: ConnectedGroupPosition = ConnectedGroupPosition.Single,
     onCheckedChange: (Boolean) -> Unit
 ) {
     SettingsRow(
@@ -352,6 +358,7 @@ fun SettingsSwitch(
         summary = summary,
         enabled = enabled,
         isActive = checked,
+        position = position,
         modifier = Modifier.toggleable(
             value = checked,
             enabled = enabled,
@@ -371,15 +378,16 @@ private fun SettingsRow(
     enabled: Boolean,
     modifier: Modifier,
     isActive: Boolean = false,
+    position: ConnectedGroupPosition = ConnectedGroupPosition.Single,
     trailing: @Composable (() -> Unit)?
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = connectedGroupShape(position)
     val contentAlpha = if (enabled) 1f else 0.38f
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 3.dp)
+            .padding(horizontal = 16.dp, vertical = 1.5.dp)
             .clip(shape)
             .then(modifier),
         shape = shape,
@@ -392,34 +400,19 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = 70.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (icon != null) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isActive) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            icon,
-                            null,
-                            Modifier.size(20.dp),
-                            tint = (if (isActive) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }).copy(alpha = contentAlpha)
-                        )
-                    }
-                }
+                ExpressiveIconWell(
+                    icon = icon,
+                    isActive = isActive,
+                    enabled = enabled,
+                    size = 42.dp,
+                    iconSize = 21.dp,
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

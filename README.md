@@ -21,6 +21,22 @@
 
 ---
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="260" alt="DroidMode Home — Expressive Hero & Floating Tabs" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/freezer-private-space.png" width="260" alt="DroidMode App Freezer — Private Space Emerald Hero" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/settings.png" width="260" alt="DroidMode Settings — Connected Surface Groups" />
+</p>
+
+<p align="center">
+  <em>Home (All | Network | Focus hero tabs) · App Freezer (Private Space emerald hero) · Settings (Connected surface groups)</em>
+</p>
+
+---
+
 ## ✨ Features
 
 ### ❄️ 1. True App Freezer (`pm disable-user` with Sidecar Drawer Icons & Usage Tracking)

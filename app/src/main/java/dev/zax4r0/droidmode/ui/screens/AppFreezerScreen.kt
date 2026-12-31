@@ -98,9 +98,14 @@ import dev.zax4r0.droidmode.features.widgets.DroidModeWidgetsUpdater
 import dev.zax4r0.droidmode.ui.DroidModeTheme
 import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.PorterSearchBar
+import dev.zax4r0.droidmode.ui.components.ExpressiveActionBar
+import dev.zax4r0.droidmode.ui.components.ExpressiveHeroSection
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
+import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
+import dev.zax4r0.droidmode.ui.components.HeroWithFloatingTabs
 import dev.zax4r0.droidmode.ui.components.PolygonShape
+import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
 import dev.zax4r0.droidmode.utils.BackupRestoreManager
 import dev.zax4r0.droidmode.utils.ProfileHelper
 import dev.zax4r0.droidmode.utils.ShizukuHelper
@@ -263,12 +268,8 @@ fun AppFreezerScreen(
         title = "App Freezer",
         onBack = onBack,
         onMenuClick = onMenuClick,
-        titleBadge = if (isPrivateTabSelected || currentUserId != 0) {
-            if (isPrivateSpaceLocked) {
-                "$activeProfileLabel • Locked"
-            } else {
-                "$activeProfileLabel • ${selected.count { it.isFrozen }}/${selected.size} frozen"
-            }
+        titleBadge = if (isPrivateSpaceLocked) {
+            "Locked"
         } else {
             "${selected.count { it.isFrozen }}/${selected.size} frozen"
         },
@@ -377,54 +378,90 @@ fun AppFreezerScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            // Segmented Personal | Private Space profile switcher (only shown in Personal u0 when Private Space exists)
-            if (showProfileTabs) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ProfileTabPill(
-                            label = "Personal",
-                            badge = if (personalSelectedCount > 0) "$personalSelectedCount" else null,
-                            icon = Icons.Rounded.Person,
-                            selected = effectiveTab == FreezerProfileTab.PERSONAL,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                activeTab = FreezerProfileTab.PERSONAL
-                                query = ""
-                            }
-                        )
-                        val psUnlocked = privateSpaceInfo?.isUnlocked == true
-                        ProfileTabPill(
-                            label = privateSpaceInfo?.name?.ifBlank { "Private Space" } ?: "Private Space",
-                            badge = when {
-                                !psUnlocked -> "Locked"
-                                privateSelectedCount > 0 -> "$privateSelectedCount"
-                                else -> null
-                            },
-                            icon = if (psUnlocked) Icons.Rounded.Shield else Icons.Rounded.Lock,
-                            selected = effectiveTab == FreezerProfileTab.PRIVATE_SPACE,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                activeTab = FreezerProfileTab.PRIVATE_SPACE
-                                query = ""
-                                scope.launch { AppFreezerController.refreshPrivateSpace(context) }
-                            }
-                        )
-                    }
-                }
+            // Expressive Hero Banner with overlapping floating Personal | Private Space switcher (§8.5 & §8.7)
+            val heroPalette = rememberHeroPalette(
+                if (isPrivateTabSelected || runningInsidePrivateSpace) HeroAccentStyle.Privacy else HeroAccentStyle.Primary,
+            )
+            val frozenCount = selected.count { it.isFrozen }
+            val heroLabel = when {
+                isPrivateTabSelected -> privateSpaceInfo?.name?.ifBlank { "Private Space" } ?: "Private Space"
+                runningInsidePrivateSpace -> localProfileLabel
+                else -> "App Freezer"
+            }
+            val heroMetric = if (isPrivateSpaceLocked) "Locked" else "$frozenCount"
+            val heroUnit = if (isPrivateSpaceLocked) "" else "of ${selected.size}"
+            val heroDetail = when {
+                isPrivateSpaceLocked -> "Unlock $heroLabel in app drawer to manage"
+                selected.isEmpty() -> "Select apps below to freeze & isolate"
+                isPrivateTabSelected && sidecarInstalled && bridgeRunning -> "Drawer Bridge active · $frozenCount frozen"
+                sidecarInstalled -> "Greyscale sidecar synced · $frozenCount frozen"
+                else -> "$frozenCount frozen · ${selected.size - frozenCount} active"
+            }
+            val heroIcon = when {
+                isPrivateSpaceLocked -> Icons.Rounded.Lock
+                isPrivateTabSelected || runningInsidePrivateSpace -> Icons.Rounded.Shield
+                else -> Icons.Rounded.AcUnit
+            }
+            val heroBadge = if (isPrivateTabSelected || runningInsidePrivateSpace) {
+                MaterialShapes.Cookie12Sided
+            } else {
+                MaterialShapes.SoftBurst
             }
 
+            Spacer(Modifier.height(4.dp))
+            if (showProfileTabs) {
+                val psUnlocked = privateSpaceInfo?.isUnlocked == true
+                val psShortLabel = if (psUnlocked) {
+                    privateSpaceInfo?.name?.ifBlank { "Private Space" } ?: "Private Space"
+                } else {
+                    "${privateSpaceInfo?.name?.ifBlank { "Private" } ?: "Private"} · Locked"
+                }
+                HeroWithFloatingTabs(
+                    label = heroLabel,
+                    metric = heroMetric,
+                    unit = heroUnit,
+                    detail = heroDetail,
+                    icon = heroIcon,
+                    badgePolygon = heroBadge,
+                    palette = heroPalette,
+                    tabLabels = listOf("Personal", psShortLabel),
+                    selectedTab = if (effectiveTab == FreezerProfileTab.PERSONAL) 0 else 1,
+                    onSelectTab = { idx ->
+                        val next = if (idx == 0) FreezerProfileTab.PERSONAL else FreezerProfileTab.PRIVATE_SPACE
+                        activeTab = next
+                        query = ""
+                        if (next == FreezerProfileTab.PRIVATE_SPACE) {
+                            scope.launch { AppFreezerController.refreshPrivateSpace(context) }
+                        }
+                    },
+                )
+            } else {
+                ExpressiveHeroSection(
+                    label = heroLabel,
+                    metric = heroMetric,
+                    unit = heroUnit,
+                    detail = heroDetail,
+                    icon = heroIcon,
+                    badgePolygon = heroBadge,
+                    palette = heroPalette,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+
             if (!isPrivateSpaceLocked) {
+                val allFrozen = selected.isNotEmpty() && selected.all { it.isFrozen }
+                ExpressiveActionBar(
+                    primaryLabel = if (allFrozen) "Unfreeze all" else "Freeze all",
+                    primaryIcon = if (allFrozen) Icons.Rounded.PlayArrow else Icons.Rounded.AcUnit,
+                    primaryEnabled = hasPermission && selected.isNotEmpty() && operation == null,
+                    containerColor = heroPalette.accent,
+                    contentColor = heroPalette.onAccent,
+                    onPrimaryClick = { scope.launch { AppFreezerController.performBulkAction(context, activeUserId) } },
+                    secondaryIcon = Icons.Rounded.Add,
+                    secondaryContentDescription = "Select Apps",
+                    onSecondaryClick = { isAppPickerOpen = true },
+                )
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -432,35 +469,7 @@ fun AppFreezerScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        modifier = Modifier.weight(1f),
-                        shape = CircleShape,
-                        enabled = hasPermission && selected.isNotEmpty() && operation == null,
-                        onClick = { scope.launch { AppFreezerController.performBulkAction(context, activeUserId) } }
-                    ) {
-                        Icon(
-                            if (selected.isNotEmpty() && selected.all { it.isFrozen }) Icons.Rounded.PlayArrow else Icons.Rounded.AcUnit,
-                            null,
-                            Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(
-                            if (selected.isNotEmpty() && selected.all { it.isFrozen }) "Unfreeze all" else "Freeze all",
-                            style = MaterialTheme.typography.labelLargeEmphasized,
-                            maxLines = 1
-                        )
-                    }
-
                     FilledTonalButton(
-                        onClick = { isAppPickerOpen = true },
-                        shape = CircleShape
-                    ) {
-                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text("Select Apps", style = MaterialTheme.typography.labelLargeEmphasized)
-                    }
-
-                    FilledTonalIconButton(
                         onClick = {
                             scope.launch {
                                 isBuildingSidecar = true
@@ -481,13 +490,17 @@ fun AppFreezerScreen(
                                 }
                             }
                         },
-                        enabled = hasPermission && selected.isNotEmpty() && !isBuildingSidecar
+                        enabled = hasPermission && selected.isNotEmpty() && !isBuildingSidecar,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
                     ) {
                         if (isBuildingSidecar) {
-                            ExpressiveLoadingSpinner(size = 22.dp)
+                            ExpressiveLoadingSpinner(size = 20.dp)
                         } else {
-                            Icon(Icons.Rounded.Apps, "Sync Drawer Icons")
+                            Icon(Icons.Rounded.Apps, null, Modifier.size(18.dp))
                         }
+                        Spacer(Modifier.size(6.dp))
+                        Text("Sync Drawer Icons", style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 1)
                     }
 
                     if (!runningInsidePrivateSpace && !isPrivateTabSelected) {
@@ -497,7 +510,8 @@ fun AppFreezerScreen(
                                     context, AppFreezerWidgetProvider::class.java, "App Freezer"
                                 )
                             },
-                            enabled = selected.isNotEmpty()
+                            enabled = selected.isNotEmpty(),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(Icons.Rounded.Widgets, "Pin Widget")
                         }
@@ -791,58 +805,6 @@ fun AppFreezerScreen(
                             )
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileTabPill(
-    label: String,
-    badge: String?,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.size(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!badge.isNullOrBlank()) {
-                Spacer(Modifier.size(6.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    }
-                ) {
-                    Text(
-                        text = badge,
-                        style = MaterialTheme.typography.labelSmallEmphasized,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                    )
                 }
             }
         }

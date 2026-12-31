@@ -41,6 +41,7 @@ import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
 import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ConnectedGroupPosition
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
@@ -368,6 +369,7 @@ fun SettingsScreen(
                         title = "Check for Updates",
                         icon = Icons.Rounded.SystemUpdate,
                         summary = updateSummary,
+                        position = ConnectedGroupPosition.First,
                         trailing = {
                             when (val state = downloadState) {
                                 is UpdateManager.DownloadState.Downloading -> {
@@ -469,6 +471,7 @@ fun SettingsScreen(
                     title = "Receive Pre-Release (Beta) Updates",
                     icon = Icons.Rounded.Science,
                     checked = includePreReleases,
+                    position = ConnectedGroupPosition.Middle,
                     summary = if (includePreReleases) {
                         "Opted in • OTA checks both beta pre-releases and stable releases"
                     } else {
@@ -483,6 +486,7 @@ fun SettingsScreen(
                     title = "What's New in v${UpdateManager.getCurrentVersion(context)}",
                     icon = Icons.Rounded.AutoAwesome,
                     summary = "View changelog & new features in this release",
+                    position = ConnectedGroupPosition.Last,
                     onClick = { UpdateManager.openWhatsNew() }
                 )
             }
@@ -510,6 +514,7 @@ fun SettingsScreen(
                         title = "Caffeine Tile",
                         icon = Icons.Rounded.LocalCafe,
                         summary = "Choose variant (Toggle vs Cycle) • Appends to end of QS panel",
+                        position = ConnectedGroupPosition.First,
                         trailing = {
                             FilledTonalButton(
                                 onClick = { showCaffeineVariantDialog = true },
@@ -528,6 +533,7 @@ fun SettingsScreen(
                         title = "Smart Network Tile",
                         icon = Icons.Rounded.AutoAwesome,
                         summary = "Tap to toggle or open tray • Hold tile to open Smart Wi-Fi/Data/5G Tray",
+                        position = ConnectedGroupPosition.Middle,
                         trailing = {
                             FilledTonalButton(
                                 onClick = { showSmartNetTileDialog = true },
@@ -546,6 +552,7 @@ fun SettingsScreen(
                         title = "Network & SIM Tile",
                         icon = Icons.Rounded.CellTower,
                         summary = "Choose variant (Network Drawer vs Data SIM) • Appends to end of QS panel",
+                        position = ConnectedGroupPosition.Middle,
                         trailing = {
                             FilledTonalButton(
                                 onClick = { showNetworkVariantDialog = true },
@@ -564,6 +571,7 @@ fun SettingsScreen(
                         title = "Animation Speed Tile",
                         icon = Icons.Rounded.Speed,
                         summary = "Choose variant (Speed Boost vs Off) • Appends to end of QS panel",
+                        position = ConnectedGroupPosition.Last,
                         trailing = {
                             FilledTonalButton(
                                 onClick = { showAnimatorVariantDialog = true },
@@ -586,6 +594,7 @@ fun SettingsScreen(
                         title = "DroidMode 4×1 Control Bar",
                         icon = Icons.Rounded.Widgets,
                         summary = "All-in-one dock: Caffeine, Smart Net, 5G/SIM Drawer & Wi-Fi Priority",
+                        position = ConnectedGroupPosition.First,
                         trailing = {
                             FilledTonalButton(
                                 onClick = {
@@ -616,6 +625,7 @@ fun SettingsScreen(
                         title = "Caffeine Widget (2×1)",
                         icon = Icons.Rounded.LocalCafe,
                         summary = "Tap card to toggle Awake • Tap badge to cycle 5m / 10m / 30m / 1h / ∞",
+                        position = ConnectedGroupPosition.Middle,
                         trailing = {
                             FilledTonalButton(
                                 onClick = {
@@ -646,6 +656,7 @@ fun SettingsScreen(
                         title = "App Freezer Widget (2×1)",
                         icon = Icons.Rounded.AcUnit,
                         summary = "One tap freezes all selected apps; tap again when all are frozen to unfreeze them",
+                        position = ConnectedGroupPosition.Middle,
                         trailing = {
                             FilledTonalButton(
                                 onClick = {
@@ -676,6 +687,7 @@ fun SettingsScreen(
                         title = "Smart Network Widget (2×1)",
                         icon = Icons.Rounded.AutoAwesome,
                         summary = "Tap card to toggle engine • Tap Tray badge to open Smart Network Drawer",
+                        position = ConnectedGroupPosition.Middle,
                         trailing = {
                             FilledTonalButton(
                                 onClick = {
@@ -706,6 +718,7 @@ fun SettingsScreen(
                         title = "Network & Data SIM Widget (2×1)",
                         icon = Icons.Rounded.CellTower,
                         summary = "Tap card for 5G/4G Mode Drawer • Tap SIM Switch badge to change Data SIM",
+                        position = ConnectedGroupPosition.Middle,
                         trailing = {
                             FilledTonalButton(
                                 onClick = {
@@ -736,6 +749,7 @@ fun SettingsScreen(
                         title = "Wi-Fi Priority Widget (2×1)",
                         icon = Icons.Rounded.Wifi,
                         summary = "Tap card to toggle auto-switch • Tap Switch badge for #1 Wi-Fi in range",
+                        position = ConnectedGroupPosition.Last,
                         trailing = {
                             FilledTonalButton(
                                 onClick = {
@@ -771,6 +785,7 @@ fun SettingsScreen(
                 SettingsItem(
                     title = "Porter Service",
                     icon = Icons.Rounded.VerifiedUser,
+                    position = if (isPrivateSpace) ConnectedGroupPosition.Single else ConnectedGroupPosition.First,
                     summary = when {
                         hasPorterPermission && isPrivateSpace -> "Connected via $backendName • App Freezer & isolated sidecar active"
                         hasPorterPermission -> "Connected via $backendName • Full telephony, Wi-Fi & freezer control active"
@@ -800,6 +815,7 @@ fun SettingsScreen(
                     SettingsItem(
                         title = "Write Secure Settings",
                         icon = Icons.Rounded.Security,
+                        position = ConnectedGroupPosition.Last,
                         summary = if (hasWriteSecure || hasPorterPermission) {
                             "Active • System animation scales unlocked"
                         } else {
@@ -829,6 +845,7 @@ fun SettingsScreen(
                     title = "DroidMode v${UpdateManager.getCurrentVersion(context)}",
                     icon = Icons.Rounded.Info,
                     summary = "Advanced Android utility suite • Tap for details",
+                    position = ConnectedGroupPosition.First,
                     onClick = { showAboutDialog = true }
                 )
             }
@@ -838,6 +855,7 @@ fun SettingsScreen(
                     title = "Developer: zax4r0",
                     icon = Icons.Rounded.Person,
                     summary = "github.com/zax4r0 • zax4r0.dev",
+                    position = ConnectedGroupPosition.Middle,
                     onClick = { openUrl("https://github.com/zax4r0") }
                 )
             }
@@ -847,6 +865,7 @@ fun SettingsScreen(
                     title = "GitHub Repository",
                     icon = Icons.Rounded.Code,
                     summary = "github.com/zax4r0/DroidMode",
+                    position = ConnectedGroupPosition.Middle,
                     onClick = { openUrl("https://github.com/zax4r0/DroidMode") }
                 )
             }
@@ -856,6 +875,7 @@ fun SettingsScreen(
                     title = "License",
                     icon = Icons.AutoMirrored.Rounded.Article,
                     summary = "MIT Open Source License",
+                    position = ConnectedGroupPosition.Middle,
                     onClick = { openUrl("https://opensource.org/licenses/MIT") }
                 )
             }
@@ -865,6 +885,7 @@ fun SettingsScreen(
                     title = "Third-Party Credits & Licenses",
                     icon = Icons.Rounded.Gavel,
                     summary = "Porter API, ARSCLib, apksig, HiddenApiBypass, AndroidX & fonts",
+                    position = ConnectedGroupPosition.Last,
                     onClick = { showLicensesDialog = true }
                 )
             }

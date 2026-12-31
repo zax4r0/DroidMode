@@ -147,19 +147,19 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
+            badge = "M3E UI",
+            title = "Expressive Heroes, Floating Tabs & Connected Groups",
+            description = "Redesigned Home, Cellular, App Freezer, Wi-Fi Priority, Animator, and Settings with layered landscape hero banners, overlapping floating tab capsules, press-morphing action bars, and connected surface groups with animated icon wells."
+        ),
+        WhatsNewItem(
             badge = "M3E Icon",
-            title = "New Material 3 Expressive Adaptive App Icon",
-            description = "Redesigned adaptive app icon featuring a Material 3 Expressive 12-petal SoftBurst cookie in Cobalt Blue, sculpted Droid mode-toggle visor, crisp Pixel Material You monochrome layer, and high-DPI raster assets."
+            title = "Material 3 Expressive Adaptive App Icon",
+            description = "12-petal SoftBurst cookie in Cobalt Blue, sculpted Droid mode-toggle visor, crisp Pixel Material You monochrome layer, and high-DPI raster assets."
         ),
         WhatsNewItem(
-            badge = "Private Space Tab",
+            badge = "Private Space",
             title = "Manage Private Space from One Single App",
-            description = "Personal | Private Space tabs inside App Freezer — select, freeze, unfreeze, launch, auto-refreeze, and sync isolated Private Space sidecar icons directly from Personal space with no second DroidMode install needed."
-        ),
-        WhatsNewItem(
-            badge = "Drawer Bridge",
-            title = "Zero-Polling Private Space Icon Bridge",
-            description = "Event-driven Porter bridge catches taps on greyscale Private Space drawer icons in milliseconds so frozen apps unfreeze and launch seamlessly even without DroidMode installed in Private Space."
+            description = "Personal | Private space hero tabs inside App Freezer with an emerald privacy theme and event-driven Drawer Bridge — no second DroidMode install needed."
         ),
         WhatsNewItem(
             badge = "Porter SDK",

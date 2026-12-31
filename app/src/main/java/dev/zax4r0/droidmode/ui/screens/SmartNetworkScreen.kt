@@ -28,6 +28,7 @@ import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
 import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ConnectedGroupPosition
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
 import dev.zax4r0.droidmode.ui.components.QualityScoreRing
 import dev.zax4r0.droidmode.utils.QuickSettingsTileManager
@@ -164,6 +165,7 @@ fun SmartNetworkScreen(
                     icon = Icons.Rounded.Wifi,
                     checked = autoWifiData,
                     summary = stringResource(R.string.smart_net_wifi_data_summary),
+                    position = ConnectedGroupPosition.First,
                     onCheckedChange = { SmartNetworkController.setAutoWifiDataEnabled(context, it) }
                 )
             }
@@ -174,6 +176,7 @@ fun SmartNetworkScreen(
                     icon = Icons.Rounded.NetworkCell,
                     checked = auto5g4g,
                     summary = stringResource(R.string.smart_net_5g_4g_summary),
+                    position = ConnectedGroupPosition.Middle,
                     onCheckedChange = { SmartNetworkController.setAuto5g4gEnabled(context, it) }
                 )
             }
@@ -184,6 +187,7 @@ fun SmartNetworkScreen(
                     icon = Icons.Rounded.SimCard,
                     checked = autoSimSwitch,
                     summary = stringResource(R.string.smart_net_dual_sim_summary),
+                    position = ConnectedGroupPosition.Middle,
                     onCheckedChange = { SmartNetworkController.setAutoSimSwitchEnabled(context, it) }
                 )
             }
@@ -193,6 +197,7 @@ fun SmartNetworkScreen(
                     title = stringResource(R.string.smart_net_sensitivity_title),
                     icon = Icons.Rounded.Speed,
                     summary = "Preset: ${smartSensitivity.displayName}",
+                    position = ConnectedGroupPosition.Last,
                     onClick = { showSensitivityDialog = true }
                 )
             }

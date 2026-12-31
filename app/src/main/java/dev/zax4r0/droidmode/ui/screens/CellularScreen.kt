@@ -3,8 +3,9 @@ package dev.zax4r0.droidmode.ui.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -13,14 +14,12 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,7 +30,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.zax4r0.droidmode.features.network.NetworkModeController
+import dev.zax4r0.droidmode.features.smartnet.SmartNetworkController
 import dev.zax4r0.droidmode.ui.PorterScaffold
+import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
+import dev.zax4r0.droidmode.ui.components.HeroWithFloatingTabs
+import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
 import dev.zax4r0.droidmode.ui.theme.LocalReducedMotion
 import dev.zax4r0.droidmode.ui.theme.expressiveSharedAxisTransition
 import dev.zax4r0.droidmode.utils.ShizukuHelper
@@ -51,6 +54,21 @@ fun CellularScreen(
 
     val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
     val isNetworkLoading by NetworkModeController.isLoading.collectAsState()
+    val sims by NetworkModeController.sims.collectAsState()
+    val isSmartNetEnabled by SmartNetworkController.isEnabled.collectAsState()
+    val smartStatus by SmartNetworkController.engineStatus.collectAsState()
+    val simSnapshots by SmartNetworkController.simSnapshots.collectAsState()
+
+    val activeSim = remember(sims) {
+        val actives = sims.filter { it.isActive }
+        actives.firstOrNull { it.isDefaultData } ?: actives.firstOrNull()
+    }
+    val bestScore = remember(simSnapshots) {
+        simSnapshots.values.firstOrNull { it.isDefaultData } ?: simSnapshots.values.maxByOrNull { it.emaScore }
+    }
+    val palette = rememberHeroPalette(
+        if (subTab == 0) HeroAccentStyle.Primary else HeroAccentStyle.Tertiary,
+    )
 
     PorterScaffold(
         title = "Cellular & Dual SIM",
@@ -71,24 +89,38 @@ fun CellularScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = subTab,
-                containerColor = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Tab(
-                    selected = subTab == 0,
-                    onClick = { subTab = 0 },
-                    text = { Text("SIMs & 5G Radios", style = MaterialTheme.typography.labelLargeEmphasized) },
-                    icon = { Icon(Icons.Rounded.SimCard, contentDescription = null) }
-                )
-                Tab(
-                    selected = subTab == 1,
-                    onClick = { subTab = 1 },
-                    text = { Text("Smart Net Engine", style = MaterialTheme.typography.labelLargeEmphasized) },
-                    icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) }
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            HeroWithFloatingTabs(
+                label = if (subTab == 0) {
+                    activeSim?.let { "${it.displayName} · Slot ${it.slotIndex + 1}" } ?: "Cellular radios"
+                } else {
+                    if (isSmartNetEnabled) "Smart Net active" else "Smart Net standby"
+                },
+                metric = if (subTab == 0) {
+                    activeSim?.currentMode?.shortName ?: "${sims.size}"
+                } else {
+                    bestScore?.let { "${it.emaScore}" } ?: if (isSmartNetEnabled) "On" else "Off"
+                },
+                unit = if (subTab == 0) {
+                    if (activeSim != null) "mode" else "SIMs"
+                } else {
+                    if (bestScore != null) "/ 100" else ""
+                },
+                detail = if (subTab == 0) {
+                    val activeCount = sims.count { it.isActive }
+                    "$activeCount active of ${sims.size} profiles · Tap below to switch"
+                } else {
+                    if (isSmartNetEnabled) smartStatus else "Auto 5G/4G, Dual-SIM & Wi-Fi / Data"
+                },
+                icon = if (subTab == 0) Icons.Rounded.SimCard else Icons.Rounded.AutoAwesome,
+                badgePolygon = if (subTab == 0) MaterialShapes.Clover4Leaf else MaterialShapes.Sunny,
+                palette = palette,
+                dashedSignalArc = true,
+                tabLabels = listOf("SIMs & 5G", "Smart Net"),
+                selectedTab = subTab,
+                onSelectTab = { subTab = it },
+            )
+            Spacer(Modifier.height(6.dp))
 
             Box(modifier = Modifier.weight(1f)) {
                 AnimatedContent(

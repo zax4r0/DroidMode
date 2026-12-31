@@ -34,7 +34,11 @@ import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.SettingsCategory
 import dev.zax4r0.droidmode.ui.SettingsItem
 import dev.zax4r0.droidmode.ui.SettingsSwitch
+import dev.zax4r0.droidmode.ui.components.ExpressiveActionBar
+import dev.zax4r0.droidmode.ui.components.ExpressiveHeroSection
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
+import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
+import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
 import dev.zax4r0.droidmode.utils.QuickSettingsTileManager
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import kotlinx.coroutines.launch
@@ -101,6 +105,25 @@ fun AnimatorScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
+            item(key = "hero_animator") {
+                Spacer(Modifier.height(4.dp))
+                ExpressiveHeroSection(
+                    label = "Animation scale",
+                    metric = if (windowScale == 0f) "Off" else String.format("%.2f", windowScale),
+                    unit = if (windowScale == 0f) "" else "×",
+                    detail = if (isAnimatorLinked) {
+                        "Linked across window, transition & duration"
+                    } else {
+                        "Win ${windowScale}x · Trans ${transitionScale}x · Dur ${animatorScale}x"
+                    },
+                    icon = Icons.Rounded.Speed,
+                    badgePolygon = MaterialShapes.PuffyDiamond,
+                    palette = rememberHeroPalette(
+                        if (windowScale != 1.0f) HeroAccentStyle.Tertiary else HeroAccentStyle.Primary,
+                    ),
+                )
+            }
+
             if (!AnimatorController.canModify(context)) {
                 item(key = "porter_warning") {
                     ExpressiveStatusBanner(
@@ -226,18 +249,13 @@ fun AnimatorScreen(
             }
 
             item(key = "reset_btn") {
-                OutlinedButton(
-                    onClick = { AnimatorController.setAllScales(context, 1.0f) },
-                    enabled = AnimatorController.canModify(context),
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Reset All Scales to Default (1.0x)", style = MaterialTheme.typography.labelLargeEmphasized)
-                }
+                ExpressiveActionBar(
+                    primaryLabel = "Reset all scales to 1.0x",
+                    primaryIcon = Icons.Rounded.RestartAlt,
+                    primaryEnabled = AnimatorController.canModify(context),
+                    onPrimaryClick = { AnimatorController.setAllScales(context, 1.0f) },
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
             }
 
             item(key = "sandbox_card") {

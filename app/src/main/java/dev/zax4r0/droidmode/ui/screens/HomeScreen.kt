@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,8 +37,11 @@ import dev.zax4r0.droidmode.ui.PorterScaffold
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import dev.zax4r0.droidmode.ui.components.ExpressiveLoadingSpinner
 import dev.zax4r0.droidmode.ui.components.ExpressiveStatus
+import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
+import dev.zax4r0.droidmode.ui.components.HeroWithFloatingTabs
 import dev.zax4r0.droidmode.ui.components.WavyBusyProgress
 import dev.zax4r0.droidmode.ui.components.WavyDownloadProgress
+import dev.zax4r0.droidmode.ui.components.rememberHeroPalette
 import dev.zax4r0.droidmode.utils.ShizukuHelper
 import dev.zax4r0.droidmode.utils.UpdateManager
 import kotlinx.coroutines.launch
@@ -86,12 +90,34 @@ fun HomeScreen(
 
     val availableUpdate by UpdateManager.availableUpdate.collectAsState()
     val downloadState by UpdateManager.downloadState.collectAsState()
+    var homeTab by rememberSaveable { mutableIntStateOf(0) } // 0 = All, 1 = Network, 2 = Focus
 
     LaunchedEffect(hasPorterPermission) {
         ShizukuHelper.updateState(context)
         NetworkModeController.refresh(context)
         WifiPriorityController.refresh()
     }
+
+    val activeSim = remember(sims) {
+        val actives = sims.filter { it.isActive }
+        actives.firstOrNull { it.isDefaultData } ?: actives.firstOrNull()
+    }
+    val activeModulesCount = remember(isSmartNetEnabled, isWifiAutoEnabled, frozenAppCount, isCaffeineActive, windowScale) {
+        listOf(
+            isSmartNetEnabled,
+            isWifiAutoEnabled,
+            frozenAppCount > 0,
+            isCaffeineActive,
+            windowScale != 1.0f,
+        ).count { it }
+    }
+    val heroPalette = rememberHeroPalette(
+        when (homeTab) {
+            1 -> HeroAccentStyle.Primary
+            2 -> HeroAccentStyle.Tertiary
+            else -> if (hasPorterPermission) HeroAccentStyle.Primary else HeroAccentStyle.Tertiary
+        },
+    )
 
     PorterScaffold(
         title = stringResource(R.string.app_name),
@@ -108,8 +134,74 @@ fun HomeScreen(
                 .padding(padding)
                 .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp + bottomInset)
+            contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp + bottomInset)
         ) {
+            item(key = "home_hero_tabs") {
+                val (label, metric, unit, detail, heroIcon, badgePolygon, dashedArc) = when (homeTab) {
+                    1 -> HeroTuple(
+                        label = "Active radio",
+                        metric = activeSim?.currentMode?.shortName ?: if (connectedWifi != null) "Wi-Fi" else "Idle",
+                        unit = if (connectedWifi != null && activeSim != null) "· Wi-Fi" else "",
+                        detail = buildString {
+                            if (activeSim != null) append("${activeSim.displayName} (Slot ${activeSim.slotIndex + 1})")
+                            if (connectedWifi != null) {
+                                if (isNotEmpty()) append(" · ")
+                                append(connectedWifi)
+                            }
+                            if (isEmpty()) append("Tap below to configure SIMs & Wi-Fi")
+                        },
+                        icon = Icons.Rounded.CellTower,
+                        polygon = MaterialShapes.Sunny,
+                        dashed = true,
+                    )
+                    2 -> HeroTuple(
+                        label = if (isCaffeineActive) "Caffeine active" else "Focus & speed",
+                        metric = if (isCaffeineActive) {
+                            CaffeineController.formatDuration(caffeineRemaining)
+                        } else if (frozenAppCount > 0) {
+                            "$frozenAppCount"
+                        } else {
+                            if (windowScale == 0f) "Off" else "${windowScale}x"
+                        },
+                        unit = when {
+                            isCaffeineActive -> ""
+                            frozenAppCount > 0 -> "frozen"
+                            else -> "speed"
+                        },
+                        detail = "$frozenAppCount/${selectedFreezerApps.size} apps frozen · Anim ${if (windowScale == 0f) "Off" else "${windowScale}x"}",
+                        icon = if (isCaffeineActive) Icons.Rounded.LocalCafe else Icons.Rounded.AcUnit,
+                        polygon = MaterialShapes.SoftBurst,
+                        dashed = false,
+                    )
+                    else -> HeroTuple(
+                        label = "DroidMode status",
+                        metric = "$activeModulesCount",
+                        unit = "of 5 active",
+                        detail = if (hasPorterPermission) {
+                            "Porter connected · ${activeSim?.displayName ?: "${savedWifis.size} Wi-Fi saved"}"
+                        } else {
+                            "Connect Porter to unlock full system controls"
+                        },
+                        icon = Icons.Rounded.AutoAwesome,
+                        polygon = MaterialShapes.Cookie12Sided,
+                        dashed = true,
+                    )
+                }
+                HeroWithFloatingTabs(
+                    label = label,
+                    metric = metric,
+                    unit = unit,
+                    detail = detail,
+                    icon = heroIcon,
+                    badgePolygon = badgePolygon,
+                    palette = heroPalette,
+                    dashedSignalArc = dashedArc,
+                    tabLabels = listOf("All", "Network", "Focus"),
+                    selectedTab = homeTab,
+                    onSelectTab = { homeTab = it },
+                )
+            }
+
             if (!hasPorterPermission) {
                 item(key = "porter_warning") {
                     ExpressiveStatusBanner(
@@ -138,6 +230,7 @@ fun HomeScreen(
             }
 
             // 1. SMART NETWORK ENGINE BENTO CARD
+            if (homeTab == 0 || homeTab == 1) {
             item(key = "bento_smart_net") {
                 ExpressiveCard(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -222,7 +315,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // 2. WI-FI PRIORITY BENTO CARD
+            if (homeTab == 0 || homeTab == 1) {
             item(key = "bento_wifi") {
                 val inRangeSaved = remember(savedWifis, inRangeWifis) {
                     savedWifis.filter { it.ssid in inRangeWifis }
@@ -329,7 +425,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // 3. ACTIVE SIM & 5G MODE BENTO CARD
+            if (homeTab == 0 || homeTab == 1) {
             item(key = "bento_sim") {
                 val activeSims = remember(sims) { sims.filter { it.isActive } }
                 val targetSim = remember(activeSims) {
@@ -470,7 +569,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // 4. APP FREEZER BENTO CARD
+            if (homeTab == 0 || homeTab == 2) {
             item(key = "bento_app_freezer") {
                 ExpressiveCard(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -553,7 +655,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // 5. CAFFEINE KEEP-AWAKE BENTO CARD
+            if (homeTab == 0 || homeTab == 2) {
             item(key = "bento_caffeine") {
                 ExpressiveCard(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -631,7 +736,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // 6. ANIMATION SPEED BENTO CARD
+            if (homeTab == 0 || homeTab == 2) {
             item(key = "bento_animator") {
                 ExpressiveCard(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -746,9 +854,20 @@ fun HomeScreen(
                     }
                 }
             }
+            }
         }
     }
 }
+
+private data class HeroTuple(
+    val label: String,
+    val metric: String,
+    val unit: String,
+    val detail: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val polygon: androidx.graphics.shapes.RoundedPolygon,
+    val dashed: Boolean,
+)
 
 @Composable
 private fun OtaQuickBannerCard(
