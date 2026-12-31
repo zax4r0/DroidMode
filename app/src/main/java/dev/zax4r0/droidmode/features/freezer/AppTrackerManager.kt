@@ -24,14 +24,17 @@ object AppTrackerManager {
     private const val TAG = "AppTrackerManager"
     private const val CROSS_PROFILE_FOREGROUND = "__droidmode_other_profile__"
     private const val CROSS_PROFILE_LAUNCHER = "__droidmode_other_profile_launcher__"
+
+    private data class TrackedApp(val userId: Int, val packageName: String)
+
     private val scope = CoroutineScope(Dispatchers.Default)
     private var trackingJob: Job? = null
     private var screenOffReceiver: BroadcastReceiver? = null
     private var isReceiverRegistered = false
 
-    private val monitoredPackages = ConcurrentHashMap.newKeySet<String>()
-    private val foregroundConfirmed = ConcurrentHashMap<String, Boolean>()
-    private val launchTimestamp = ConcurrentHashMap<String, Long>()
+    private val monitoredApps = ConcurrentHashMap.newKeySet<TrackedApp>()
+    private val foregroundConfirmed = ConcurrentHashMap<TrackedApp, Boolean>()
+    private val launchTimestamp = ConcurrentHashMap<TrackedApp, Long>()
 
     fun hasUsageStatsPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
@@ -69,16 +72,21 @@ object AppTrackerManager {
         return false
     }
 
-    fun startTracking(context: Context, packageName: String) {
+    fun startTracking(
+        context: Context,
+        packageName: String,
+        targetUserId: Int = ShizukuHelper.currentUserId()
+    ) {
         val appContext = context.applicationContext
         if (!AppFreezerController.isAutoFreezeOnExit(appContext) && !AppFreezerController.isAutoFreezeOnLock(appContext)) {
-            Log.d(TAG, "Auto-freeze disabled in settings, skipping tracking for $packageName")
+            Log.d(TAG, "Auto-freeze disabled in settings, skipping tracking for u$targetUserId/$packageName")
             return
         }
 
-        monitoredPackages.add(packageName)
-        foregroundConfirmed[packageName] = false
-        launchTimestamp[packageName] = System.currentTimeMillis()
+        val entry = TrackedApp(targetUserId, packageName)
+        monitoredApps.add(entry)
+        foregroundConfirmed[entry] = false
+        launchTimestamp[entry] = System.currentTimeMillis()
 
         registerScreenOffReceiver(appContext)
 
@@ -97,20 +105,30 @@ object AppTrackerManager {
             screenOffReceiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context?, intent: Intent?) {
                     if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                        Log.d(TAG, "Screen off detected, auto-freezing active packages: $monitoredPackages")
+                        Log.d(TAG, "Screen off detected, auto-freezing active apps: $monitoredApps")
                         val currentContext = ctx ?: context
                         scope.launch {
-                            val pkgsToFreeze = monitoredPackages.toList()
-                            for (pkg in pkgsToFreeze) {
+                            val appsToFreeze = monitoredApps.toList()
+                            for (entry in appsToFreeze) {
                                 if (AppFreezerController.isAutoFreezeOnLock(currentContext)) {
-                                    AppFreezerController.setFrozen(currentContext, pkg, true)
-                                    if (SidecarBuilder.isSidecarInstalled(currentContext)) {
-                                        SidecarBuilder.syncAliasState(currentContext, pkg, true)
+                                    AppFreezerController.setFrozen(
+                                        currentContext,
+                                        entry.packageName,
+                                        true,
+                                        entry.userId
+                                    )
+                                    if (SidecarBuilder.isSidecarInstalled(currentContext, entry.userId)) {
+                                        SidecarBuilder.syncAliasState(
+                                            currentContext,
+                                            entry.packageName,
+                                            true,
+                                            entry.userId
+                                        )
                                     }
                                 }
-                                monitoredPackages.remove(pkg)
-                                foregroundConfirmed.remove(pkg)
-                                launchTimestamp.remove(pkg)
+                                monitoredApps.remove(entry)
+                                foregroundConfirmed.remove(entry)
+                                launchTimestamp.remove(entry)
                             }
                             stopTracking(currentContext)
                         }
@@ -136,58 +154,98 @@ object AppTrackerManager {
     }
 
     private suspend fun monitorLoop(context: Context) {
-        val awayCount = ConcurrentHashMap<String, Int>()
+        val awayCount = ConcurrentHashMap<TrackedApp, Int>()
+        val myUserId = ShizukuHelper.currentUserId()
 
-        while (scope.isActive && monitoredPackages.isNotEmpty()) {
+        while (scope.isActive && monitoredApps.isNotEmpty()) {
             delay(750)
-            if (monitoredPackages.isEmpty()) break
+            if (monitoredApps.isEmpty()) break
 
-            val currentFg = getForegroundPackage(context)
-            val now = System.currentTimeMillis()
-            val pkgs = monitoredPackages.toList()
+            val entries = monitoredApps.toList()
+            val hasCrossProfileEntries = entries.any { it.userId != myUserId }
 
-            for (pkg in pkgs) {
-                val isFg = (currentFg == pkg)
-                if (isFg) {
-                    foregroundConfirmed[pkg] = true
-                    awayCount[pkg] = 0
+            // When tracking any cross-profile app (e.g. Private Space u10 from Personal u0),
+            // query dumpsys once per tick so we get the exact (topUserId, topPackage) pair across all users.
+            val crossProfileTop: Pair<Int, String>? = if (hasCrossProfileEntries) {
+                getTopResumedActivityViaShell()
+            } else {
+                null
+            }
+            val localFg: String? = if (!hasCrossProfileEntries) {
+                getForegroundPackage(context)
+            } else if (crossProfileTop != null) {
+                if (crossProfileTop.first == myUserId) {
+                    crossProfileTop.second
+                } else if (isLauncher(context, crossProfileTop.second)) {
+                    CROSS_PROFILE_LAUNCHER
                 } else {
-                    val wasFg = foregroundConfirmed[pkg] == true
-                    val started = launchTimestamp[pkg] ?: now
+                    CROSS_PROFILE_FOREGROUND
+                }
+            } else {
+                getForegroundPackage(context)
+            }
+
+            val now = System.currentTimeMillis()
+
+            for (entry in entries) {
+                val isFg = if (entry.userId == myUserId) {
+                    localFg == entry.packageName
+                } else {
+                    crossProfileTop != null &&
+                        crossProfileTop.first == entry.userId &&
+                        crossProfileTop.second == entry.packageName
+                }
+
+                val currentFgPkgForLauncherCheck = if (entry.userId == myUserId) {
+                    localFg
+                } else {
+                    crossProfileTop?.second
+                }
+
+                if (isFg) {
+                    foregroundConfirmed[entry] = true
+                    awayCount[entry] = 0
+                } else {
+                    val wasFg = foregroundConfirmed[entry] == true
+                    val started = launchTimestamp[entry] ?: now
 
                     if (wasFg) {
-                        val count = (awayCount[pkg] ?: 0) + 1
-                        awayCount[pkg] = count
+                        val count = (awayCount[entry] ?: 0) + 1
+                        awayCount[entry] = count
 
-                        val isHome = isLauncher(context, currentFg)
+                        val isHome = isLauncher(context, currentFgPkgForLauncherCheck)
                         if (isHome || count >= 2) {
-                            Log.d(TAG, "App $pkg left foreground (currentFg=$currentFg, isHome=$isHome). Re-freezing.")
-                            freezeAndClean(context, pkg)
+                            Log.d(
+                                TAG,
+                                "App u${entry.userId}/${entry.packageName} left foreground " +
+                                    "(fg=$currentFgPkgForLauncherCheck, isHome=$isHome). Re-freezing."
+                            )
+                            freezeAndClean(context, entry)
                         }
                     } else {
                         if (now - started > 12_000) {
-                            Log.w(TAG, "App $pkg never reached foreground within timeout. Safety re-freezing.")
-                            freezeAndClean(context, pkg)
+                            Log.w(TAG, "App u${entry.userId}/${entry.packageName} never reached foreground. Safety re-freezing.")
+                            freezeAndClean(context, entry)
                         }
                     }
                 }
             }
         }
 
-        if (monitoredPackages.isEmpty()) {
+        if (monitoredApps.isEmpty()) {
             stopTracking(context)
         }
     }
 
-    private suspend fun freezeAndClean(context: Context, packageName: String) {
-        monitoredPackages.remove(packageName)
-        foregroundConfirmed.remove(packageName)
-        launchTimestamp.remove(packageName)
+    private suspend fun freezeAndClean(context: Context, entry: TrackedApp) {
+        monitoredApps.remove(entry)
+        foregroundConfirmed.remove(entry)
+        launchTimestamp.remove(entry)
 
         if (AppFreezerController.isAutoFreezeOnExit(context)) {
-            AppFreezerController.setFrozen(context, packageName, true)
-            if (SidecarBuilder.isSidecarInstalled(context)) {
-                SidecarBuilder.syncAliasState(context, packageName, true)
+            AppFreezerController.setFrozen(context, entry.packageName, true, entry.userId)
+            if (SidecarBuilder.isSidecarInstalled(context, entry.userId)) {
+                SidecarBuilder.syncAliasState(context, entry.packageName, true, entry.userId)
             }
         }
     }
@@ -246,10 +304,14 @@ object AppTrackerManager {
         return userId to pkg
     }
 
-    private fun getForegroundPackageFallback(context: Context): String? {
+    private fun getTopResumedActivityViaShell(): Pair<Int, String>? {
         if (!ShizukuHelper.hasPorterPermission()) return null
         val output = ShizukuHelper.runCommandWithOutput("dumpsys activity activities") ?: return null
-        val (topUserId, topPkg) = parseTopResumedActivity(output) ?: return null
+        return parseTopResumedActivity(output)
+    }
+
+    private fun getForegroundPackageFallback(context: Context): String? {
+        val (topUserId, topPkg) = getTopResumedActivityViaShell() ?: return null
         val currentUserId = ShizukuHelper.currentUserId()
         if (topUserId == currentUserId) return topPkg
         return if (isLauncher(context, topPkg)) CROSS_PROFILE_LAUNCHER else CROSS_PROFILE_FOREGROUND

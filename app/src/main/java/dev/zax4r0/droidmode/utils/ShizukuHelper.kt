@@ -22,11 +22,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.File
 
@@ -333,6 +336,38 @@ object ShizukuHelper {
         } catch (e: Exception) {
             Log.e(TAG, "installApk exception", e)
             false to (e.message ?: "Exception during install")
+        }
+    }
+
+    /**
+     * Streams stdout lines from a long-running Porter shell command (e.g. `logcat -s ...`),
+     * automatically terminating the remote shell process if the calling coroutine is cancelled.
+     */
+    suspend fun streamShellLines(
+        cmd: String,
+        onLine: suspend (String) -> Unit
+    ): Int = withContext(Dispatchers.IO) {
+        val connection = Porter.connection.value ?: return@withContext -1
+        if (connection.permission.value !is PermissionState.Granted) return@withContext -1
+        val process = connection.startProcess("sh", "-c", cmd, dir = "/")
+        val job = currentCoroutineContext()[kotlinx.coroutines.Job]
+        val cancelHandle = job?.invokeOnCompletion {
+            runCatching { process.destroy() }
+        }
+        try {
+            val reader = process.inputStream.bufferedReader()
+            while (currentCoroutineContext().isActive) {
+                val line = try {
+                    reader.readLine()
+                } catch (_: Exception) {
+                    null
+                } ?: break
+                onLine(line)
+            }
+            runCatching { process.waitFor() }.getOrDefault(-1)
+        } finally {
+            cancelHandle?.dispose()
+            runCatching { process.destroy() }
         }
     }
 

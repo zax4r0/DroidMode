@@ -48,4 +48,50 @@ class AppFreezerControllerTest {
 
         assertNull(AppTrackerManager.parseTopResumedActivity("no resumed activity here"))
     }
+
+    @Test fun parsePrivateSpacePackageSnapshotExtractsPathsDisabledThirdPartyAndLaunchers() {
+        val sample = """
+            ---ALL---
+            package:/data/app/~~abc/com.instagram.android-1/base.apk=com.instagram.android
+            package:/data/app/~~def/com.Slack-1/base.apk=com.Slack
+            package:/system/app/Chrome/Chrome.apk=com.android.chrome
+            ---DISABLED---
+            package:com.instagram.android
+            ---THIRDPARTY---
+            package:com.instagram.android
+            package:com.Slack
+            ---LAUNCHER---
+            2 activities found:
+              Activity #0:
+                priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+                com.android.chrome/com.google.android.apps.chrome.Main
+              Activity #1:
+                priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+                com.Slack/slack.app.HomeActivity
+        """.trimIndent()
+
+        val snap = AppFreezerController.parsePrivateSpacePackageSnapshot(sample)
+        assertEquals("/data/app/~~abc/com.instagram.android-1/base.apk", snap.apkPathsByPackage["com.instagram.android"])
+        assertEquals(setOf("com.instagram.android"), snap.disabledPackages)
+        assertEquals(setOf("com.instagram.android", "com.Slack"), snap.thirdPartyPackages)
+        assertEquals(setOf("com.android.chrome", "com.Slack"), snap.launchablePackages)
+    }
+
+    @Test fun parseResolvedComponentAndBridgeLaunchLines() {
+        val resolved = AppFreezerController.parseResolvedComponent(
+            "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\ncom.github.android/.main.MainActivity"
+        )
+        assertEquals("com.github.android/.main.MainActivity", resolved)
+        assertNull(AppFreezerController.parseResolvedComponent("No activity found"))
+
+        val event = PrivateSpaceBridgeService.parseBridgeLaunchLine(
+            "LAUNCH user=10 pkg=com.instagram.android ts=1767225600000 seq=4210_1"
+        )
+        assertEquals(
+            PrivateSpaceBridgeService.BridgeLaunchEvent(10, "com.instagram.android", 1767225600000L, "4210_1"),
+            event
+        )
+        assertNull(PrivateSpaceBridgeService.parseBridgeLaunchLine("LAUNCH user=0 pkg=com.instagram.android ts=123 seq=1"))
+        assertNull(PrivateSpaceBridgeService.parseBridgeLaunchLine("unrelated log line"))
+    }
 }

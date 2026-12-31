@@ -132,5 +132,22 @@ class SidecarBuilderTest {
         assertTrue(cmd.contains("-a dev.zax4r0.droidmode.sidecar.u11.SET_STATE"))
         assertTrue(cmd.contains("-n dev.zax4r0.droidmode.sidecar.u11/dev.zax4r0.droidmode.sidecar.SidecarReceiver"))
         assertTrue(cmd.contains("--ei expected_user_id 11"))
+
+        val callCmd = SidecarBuilder.buildCrossUserContentCallCommand(10, pkg, frozen = true)
+        assertTrue(callCmd.contains("content call --user 10"))
+        assertTrue(callCmd.contains("--uri content://dev.zax4r0.droidmode.sidecar.u10.provider"))
+        assertTrue(callCmd.contains("--method set_state"))
+        assertTrue(callCmd.contains("--extra expected_user_id:i:10"))
+
+        val batchCmd = SidecarBuilder.buildCrossUserBatchContentCallCommand(
+            10,
+            listOf(
+                FreezableApp("com.instagram.android", "Instagram", isSelected = true, isFrozen = true, userId = 10),
+                FreezableApp("com.Slack", "Slack", isSelected = true, isFrozen = false, userId = 10)
+            )
+        )
+        assertTrue(batchCmd.contains("content call --user 10"))
+        assertTrue(batchCmd.contains("--method set_all_states_csv"))
+        assertTrue(batchCmd.contains("--extra pairs:s:com.instagram.android=1,com.Slack=0"))
     }
 }

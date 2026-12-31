@@ -153,6 +153,16 @@
             android:taskAffinity=""
             android:theme="@style/Theme.DroidMode.LaunchSplash" />
 
+        <!-- Private Space Sidecar Drawer Bridge (event-driven, zero polling) -->
+        <service
+            android:name=".features.freezer.PrivateSpaceBridgeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Event-driven listener for greyscale Private Space freezer drawer icon taps" />
+        </service>
+
         <!-- Quick Settings Tile: Custom Animator -->
         <service
             android:name=".features.animator.AnimatorTileService"

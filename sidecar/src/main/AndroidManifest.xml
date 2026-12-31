@@ -8,6 +8,7 @@
 
         <activity
             android:name="dev.zax4r0.droidmode.sidecar.TrampolineActivity"
+            android:excludeFromRecents="true"
             android:exported="true"
             android:enabled="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />

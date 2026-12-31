@@ -77,4 +77,44 @@ class ProfileHelperTest {
         )
         assertEquals(ProfileHelper.ProfileKind.PRIVATE_SPACE, kind)
     }
+
+    @Test
+    fun `parses unlocked private space from dumpsys user while ignoring restricted work profile`() {
+        val dumpsys = """
+            Users:
+              UserInfo{0:Vishwas:4c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                State: RUNNING_UNLOCKED
+                Effective restrictions:
+              UserInfo{10:Private space:1010} serialNo=15 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.PRIVATE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+                Effective restrictions:
+              UserInfo{11:Work profile:1030} serialNo=16 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+                Effective restrictions:
+                  no_debugging_features
+        """.trimIndent()
+
+        val ps = ProfileHelper.parsePrivateSpaceFromDumpsysUser(dumpsys)
+        assertEquals(ProfileHelper.PrivateSpaceInfo(10, "Private space", isUnlocked = true), ps)
+    }
+
+    @Test
+    fun `parses locked private space from dumpsys user`() {
+        val dumpsys = """
+            Users:
+              UserInfo{10:Private space:1010} serialNo=15 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.PRIVATE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: SHUTDOWN
+                Effective restrictions:
+        """.trimIndent()
+
+        val ps = ProfileHelper.parsePrivateSpaceFromDumpsysUser(dumpsys)
+        assertEquals(ProfileHelper.PrivateSpaceInfo(10, "Private space", isUnlocked = false), ps)
+    }
 }

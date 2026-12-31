@@ -1,6 +1,7 @@
 package dev.zax4r0.droidmode.features.freezer
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
@@ -62,17 +63,36 @@ object SidecarBuilder {
         packageName == LEGACY_SIDECAR_PACKAGE || packageName.startsWith("$LEGACY_SIDECAR_PACKAGE.")
 
     fun isSidecarInstalled(context: Context, userId: Int = currentUserId()): Boolean =
-        isPackageInstalled(context, getSidecarPackage(userId))
+        isPackageInstalledForUser(context, getSidecarPackage(userId), userId)
 
-    fun isLegacySidecarInstalled(context: Context): Boolean =
-        isPackageInstalled(context, LEGACY_SIDECAR_PACKAGE)
+    fun isLegacySidecarInstalled(context: Context, userId: Int = currentUserId()): Boolean =
+        isPackageInstalledForUser(context, LEGACY_SIDECAR_PACKAGE, userId)
 
-    private fun isPackageInstalled(context: Context, packageName: String): Boolean = runCatching {
-        context.packageManager.getPackageInfo(packageName, 0) != null
-    }.getOrDefault(false)
+    internal fun isPackageInstalledForUser(
+        context: Context,
+        packageName: String,
+        userId: Int = currentUserId()
+    ): Boolean {
+        if (userId == currentUserId()) {
+            return runCatching {
+                context.packageManager.getPackageInfo(packageName, 0) != null
+            }.getOrDefault(false)
+        }
+        if (!ShizukuHelper.hasPorterPermission()) return false
+        val out = ShizukuHelper.runCommandWithOutput("pm path --user $userId '$packageName'")
+        return !out.isNullOrBlank() && out.contains("package:")
+    }
 
-    fun getProfileLabel(context: Context, userId: Int = currentUserId()): String =
-        ProfileHelper.getProfileLabel(context, userId)
+    fun getProfileLabel(context: Context, userId: Int = currentUserId()): String {
+        if (userId == currentUserId()) {
+            return ProfileHelper.getProfileLabel(context, userId)
+        }
+        val ps = AppFreezerController.privateSpaceInfo.value
+        if (ps != null && ps.userId == userId) {
+            return ps.name.ifBlank { "Private Space" }
+        }
+        return "Profile u$userId"
+    }
 
     fun sanitizePackageName(packageName: String): String =
         packageName.replace('.', '_')
@@ -186,12 +206,18 @@ object SidecarBuilder {
         return count
     }
 
-    suspend fun buildAndInstallSidecar(context: Context, apps: List<FreezableApp>): Result<Int> =
+    suspend fun buildAndInstallSidecar(
+        context: Context,
+        apps: List<FreezableApp>,
+        targetUserId: Int = currentUserId()
+    ): Result<Int> =
         withContext(Dispatchers.IO) {
             try {
                 val appContext = context.applicationContext
                 val pm = appContext.packageManager
-                val userId = currentUserId()
+                val userId = targetUserId
+                val isLocalUser = userId == currentUserId()
+                val apkPathByPkg = apps.associate { it.packageName to it.apkPath }
 
                 if (!ShizukuHelper.hasPorterPermission()) {
                     return@withContext Result.failure(IllegalStateException("Porter permission required"))
@@ -206,7 +232,14 @@ object SidecarBuilder {
                 // 2. Load APK module and configure per-user isolated manifest + icons
                 val module = ApkModule.loadApkFile(templateFile)
                 val count = configureSidecarModule(module, userId, apps) { pkgName ->
-                    val iconDrawable = runCatching { pm.getApplicationIcon(pkgName) }.getOrNull()
+                    val iconDrawable = if (isLocalUser) {
+                        runCatching { pm.getApplicationIcon(pkgName) }.getOrNull()
+                    } else {
+                        val apkPath = apkPathByPkg[pkgName]
+                            ?: resolveApkPathForUser(pkgName, userId)
+                        loadDrawableFromApk(pm, apkPath)
+                            ?: runCatching { pm.getApplicationIcon(pkgName) }.getOrNull()
+                    }
                     val greyBitmap = if (iconDrawable != null) {
                         toGrayscale(drawableToBitmap(iconDrawable))
                     } else {
@@ -242,62 +275,85 @@ object SidecarBuilder {
                     .build()
                     .sign()
 
-                // 5. Install strictly for the current profile/user via Shizuku stream
+                // 5. Install strictly for the target profile/user via Porter stream
                 val (installSuccess, installMessage) = ShizukuHelper.installApk(signedFile, userId)
                 if (!installSuccess) {
                     return@withContext Result.failure(Exception("Porter install failed: $installMessage"))
                 }
 
-                // 6. Remove legacy shared sidecar from THIS profile only (never affects other profiles)
-                if (isLegacySidecarInstalled(appContext)) {
+                // 6. Remove legacy shared sidecar from THIS target profile only (never affects other profiles)
+                if (isLegacySidecarInstalled(appContext, userId)) {
                     ShizukuHelper.uninstallPackage(LEGACY_SIDECAR_PACKAGE, userId)
                 }
 
                 // 7. Sync enabled states for each component via isolated Sidecar IPC
-                syncAllStates(appContext, apps)
+                syncAllStates(appContext, apps, userId)
 
                 // Clean temporary APKs
                 templateFile.delete()
                 unalignedFile.delete()
                 signedFile.delete()
 
+                if (!isLocalUser) {
+                    AppFreezerController.updatePrivateSpaceSidecarStatus(
+                        installed = true,
+                        legacyInstalled = false
+                    )
+                    PrivateSpaceBridgeService.syncServiceState(appContext)
+                }
+
                 Result.success(count)
             } catch (e: Throwable) {
-                Log.e(TAG, "Failed to build and install sidecar", e)
+                Log.e(TAG, "Failed to build and install sidecar for u$targetUserId", e)
                 Result.failure(e)
             }
         }
 
-    suspend fun uninstallSidecarForCurrentUser(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun uninstallSidecarForCurrentUser(context: Context): Boolean =
+        uninstallSidecarForUser(context, currentUserId())
+
+    suspend fun uninstallSidecarForUser(
+        context: Context,
+        targetUserId: Int = currentUserId()
+    ): Boolean = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
-        val userId = currentUserId()
         if (!ShizukuHelper.hasPorterPermission()) return@withContext false
 
         var removedAny = false
-        if (isSidecarInstalled(appContext, userId)) {
-            val (ok, _) = ShizukuHelper.uninstallPackage(getSidecarPackage(userId), userId)
+        if (isSidecarInstalled(appContext, targetUserId)) {
+            val (ok, _) = ShizukuHelper.uninstallPackage(getSidecarPackage(targetUserId), targetUserId)
             if (ok) removedAny = true
         }
-        if (isLegacySidecarInstalled(appContext)) {
-            val (ok, _) = ShizukuHelper.uninstallPackage(LEGACY_SIDECAR_PACKAGE, userId)
+        if (isLegacySidecarInstalled(appContext, targetUserId)) {
+            val (ok, _) = ShizukuHelper.uninstallPackage(LEGACY_SIDECAR_PACKAGE, targetUserId)
             if (ok) removedAny = true
+        }
+        if (targetUserId != currentUserId()) {
+            AppFreezerController.updatePrivateSpaceSidecarStatus(
+                installed = isSidecarInstalled(appContext, targetUserId),
+                legacyInstalled = isLegacySidecarInstalled(appContext, targetUserId)
+            )
+            PrivateSpaceBridgeService.syncServiceState(appContext)
         }
         removedAny
     }
 
     /**
-     * Automatically cleans up the old shared [LEGACY_SIDECAR_PACKAGE] in the current profile when
+     * Automatically cleans up the old shared [LEGACY_SIDECAR_PACKAGE] in the target profile when
      * either the new isolated sidecar is already installed or this profile has no apps in the
      * freezer (prevents dummy icons from another profile leaking into Work/Private Space).
      */
-    fun cleanupLegacySidecarIfNeeded(context: Context, hasSelectedApps: Boolean) {
+    fun cleanupLegacySidecarIfNeeded(
+        context: Context,
+        hasSelectedApps: Boolean,
+        targetUserId: Int = currentUserId()
+    ) {
         val appContext = context.applicationContext
-        val userId = currentUserId()
-        if (!isLegacySidecarInstalled(appContext)) return
+        if (!isLegacySidecarInstalled(appContext, targetUserId)) return
         if (!ShizukuHelper.hasPorterPermission()) return
-        if (isSidecarInstalled(appContext, userId) || !hasSelectedApps) {
-            Log.i(TAG, "Cleaning up legacy shared sidecar for user $userId")
-            ShizukuHelper.uninstallPackage(LEGACY_SIDECAR_PACKAGE, userId)
+        if (isSidecarInstalled(appContext, targetUserId) || !hasSelectedApps) {
+            Log.i(TAG, "Cleaning up legacy shared sidecar for user $targetUserId")
+            ShizukuHelper.uninstallPackage(LEGACY_SIDECAR_PACKAGE, targetUserId)
         }
     }
 
@@ -315,95 +371,176 @@ object SidecarBuilder {
             "--include-stopped-packages"
     }
 
-    fun syncAliasState(context: Context, packageName: String, frozen: Boolean) {
-        val appContext = context.applicationContext
-        val userId = currentUserId()
-        if (!isSidecarInstalled(appContext, userId)) return
-
-        val sidecarPkg = getSidecarPackage(userId)
+    internal fun buildCrossUserContentCallCommand(userId: Int, packageName: String, frozen: Boolean): String {
         val authority = getSidecarAuthority(userId)
-        val action = getSidecarAction(userId)
         val aliasClass = getAliasClassName(packageName, userId)
-        var synced = false
+        return "content call --user $userId " +
+            "--uri content://$authority " +
+            "--method set_state " +
+            "--extra package:s:$packageName " +
+            "--extra alias:s:$aliasClass " +
+            "--extra enabled:b:$frozen " +
+            "--extra $EXTRA_EXPECTED_USER_ID:i:$userId"
+    }
 
-        // 1. Synchronous ContentProvider IPC (strictly within the calling user)
-        try {
-            val extras = android.os.Bundle().apply {
-                putString("package", packageName)
-                putString("alias", aliasClass)
-                putBoolean("enabled", frozen)
-                putInt(EXTRA_EXPECTED_USER_ID, userId)
-            }
-            val res = appContext.contentResolver.call(
-                android.net.Uri.parse("content://$authority"),
-                "set_state",
-                null,
-                extras
-            )
-            if (res?.getBoolean("success", false) == true) {
-                synced = true
-            }
-        } catch (e: Throwable) {
-            Log.w(TAG, "ContentProvider sync failed for u$userId: ${e.message}")
-        }
+    internal fun buildCrossUserBatchContentCallCommand(userId: Int, apps: List<FreezableApp>): String {
+        val authority = getSidecarAuthority(userId)
+        val pairs = apps.joinToString(",") { "${it.packageName}=${if (it.isFrozen) 1 else 0}" }
+        return "content call --user $userId " +
+            "--uri content://$authority " +
+            "--method set_all_states_csv " +
+            "--extra pairs:s:$pairs " +
+            "--extra $EXTRA_EXPECTED_USER_ID:i:$userId"
+    }
 
-        // 2. Explicit local Broadcast fallback (strictly within the calling user)
-        if (!synced) {
+    fun syncAliasState(
+        context: Context,
+        packageName: String,
+        frozen: Boolean,
+        targetUserId: Int = currentUserId()
+    ) {
+        val appContext = context.applicationContext
+        val userId = targetUserId
+        val isLocalUser = userId == currentUserId()
+
+        if (isLocalUser) {
+            if (!isSidecarInstalled(appContext, userId)) return
+
+            val sidecarPkg = getSidecarPackage(userId)
+            val authority = getSidecarAuthority(userId)
+            val action = getSidecarAction(userId)
+            val aliasClass = getAliasClassName(packageName, userId)
+            var synced = false
+
+            // 1. Synchronous ContentProvider IPC (strictly within the calling user)
             try {
-                val intent = android.content.Intent(action).apply {
-                    setPackage(sidecarPkg)
-                    component = android.content.ComponentName(sidecarPkg, SIDECAR_RECEIVER_CLASS)
-                    putExtra("package", packageName)
-                    putExtra("alias", aliasClass)
-                    putExtra("enabled", frozen)
-                    putExtra(EXTRA_EXPECTED_USER_ID, userId)
-                    addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+                val extras = android.os.Bundle().apply {
+                    putString("package", packageName)
+                    putString("alias", aliasClass)
+                    putBoolean("enabled", frozen)
+                    putInt(EXTRA_EXPECTED_USER_ID, userId)
                 }
-                appContext.sendBroadcast(intent)
+                val res = appContext.contentResolver.call(
+                    android.net.Uri.parse("content://$authority"),
+                    "set_state",
+                    null,
+                    extras
+                )
+                if (res?.getBoolean("success", false) == true) {
+                    synced = true
+                }
             } catch (e: Throwable) {
-                Log.w(TAG, "sendBroadcast sync failed for u$userId: ${e.message}")
+                Log.w(TAG, "ContentProvider sync failed for u$userId: ${e.message}")
             }
+
+            // 2. Explicit local Broadcast fallback (strictly within the calling user)
+            if (!synced) {
+                try {
+                    val intent = android.content.Intent(action).apply {
+                        setPackage(sidecarPkg)
+                        component = android.content.ComponentName(sidecarPkg, SIDECAR_RECEIVER_CLASS)
+                        putExtra("package", packageName)
+                        putExtra("alias", aliasClass)
+                        putExtra("enabled", frozen)
+                        putExtra(EXTRA_EXPECTED_USER_ID, userId)
+                        addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+                    }
+                    appContext.sendBroadcast(intent)
+                } catch (e: Throwable) {
+                    Log.w(TAG, "sendBroadcast sync failed for u$userId: ${e.message}")
+                }
+            }
+
+            // 3. Fallback: Shell am broadcast strictly scoped with --user $userId
+            if (!synced && ShizukuHelper.hasPorterPermission()) {
+                ShizukuHelper.runCommand(buildSyncBroadcastCommand(userId, packageName, frozen))
+            }
+            return
         }
 
-        // 3. Fallback: Shell am broadcast strictly scoped with --user $userId
-        if (!synced && ShizukuHelper.hasPorterPermission()) {
+        // Cross-profile sync (e.g. Personal u0 controlling Private Space u10 sidecar via Porter shell)
+        if (!ShizukuHelper.hasPorterPermission()) return
+        val out = ShizukuHelper.runCommandWithOutput(
+            buildCrossUserContentCallCommand(userId, packageName, frozen)
+        )
+        val ok = out?.contains("success=true", ignoreCase = true) == true
+        if (!ok) {
             ShizukuHelper.runCommand(buildSyncBroadcastCommand(userId, packageName, frozen))
         }
     }
 
-    fun syncAllStates(context: Context, apps: List<FreezableApp>) {
+    fun syncAllStates(
+        context: Context,
+        apps: List<FreezableApp>,
+        targetUserId: Int = currentUserId()
+    ) {
         val appContext = context.applicationContext
-        val userId = currentUserId()
-        if (!isSidecarInstalled(appContext, userId)) return
+        val userId = targetUserId
+        if (apps.isEmpty()) return
 
-        val authority = getSidecarAuthority(userId)
-        var synced = false
-        try {
-            val pkgs = apps.map { it.packageName }.toTypedArray()
-            val states = apps.map { it.isFrozen }.toBooleanArray()
-            val extras = android.os.Bundle().apply {
-                putStringArray("packages", pkgs)
-                putBooleanArray("states", states)
-                putInt(EXTRA_EXPECTED_USER_ID, userId)
+        if (userId == currentUserId()) {
+            if (!isSidecarInstalled(appContext, userId)) return
+
+            val authority = getSidecarAuthority(userId)
+            var synced = false
+            try {
+                val pkgs = apps.map { it.packageName }.toTypedArray()
+                val states = apps.map { it.isFrozen }.toBooleanArray()
+                val extras = android.os.Bundle().apply {
+                    putStringArray("packages", pkgs)
+                    putBooleanArray("states", states)
+                    putInt(EXTRA_EXPECTED_USER_ID, userId)
+                }
+                val res = appContext.contentResolver.call(
+                    android.net.Uri.parse("content://$authority"),
+                    "set_all_states",
+                    null,
+                    extras
+                )
+                if (res?.getBoolean("success", false) == true) {
+                    synced = true
+                }
+            } catch (e: Throwable) {
+                Log.w(TAG, "ContentProvider set_all_states failed for u$userId: ${e.message}")
             }
-            val res = appContext.contentResolver.call(
-                android.net.Uri.parse("content://$authority"),
-                "set_all_states",
-                null,
-                extras
-            )
-            if (res?.getBoolean("success", false) == true) {
-                synced = true
+
+            if (!synced) {
+                for (app in apps) {
+                    syncAliasState(appContext, app.packageName, app.isFrozen, userId)
+                }
             }
-        } catch (e: Throwable) {
-            Log.w(TAG, "ContentProvider set_all_states failed for u$userId: ${e.message}")
+            return
         }
 
-        if (!synced) {
+        // Cross-profile batch sync in a single shell call via set_all_states_csv
+        if (!ShizukuHelper.hasPorterPermission()) return
+        val out = ShizukuHelper.runCommandWithOutput(buildCrossUserBatchContentCallCommand(userId, apps))
+        val ok = out?.contains("success=true", ignoreCase = true) == true
+        if (!ok) {
             for (app in apps) {
-                syncAliasState(appContext, app.packageName, app.isFrozen)
+                syncAliasState(appContext, app.packageName, app.isFrozen, userId)
             }
         }
+    }
+
+    private fun resolveApkPathForUser(packageName: String, userId: Int): String? {
+        val out = ShizukuHelper.runCommandWithOutput("pm path --user $userId '$packageName'") ?: return null
+        return out.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("package:") }
+            ?.removePrefix("package:")
+    }
+
+    @Suppress("DEPRECATION")
+    internal fun loadDrawableFromApk(pm: PackageManager, apkPath: String?): Drawable? {
+        if (apkPath.isNullOrBlank()) return null
+        return runCatching {
+            val archive = pm.getPackageArchiveInfo(apkPath, 0) ?: return null
+            val appInfo = archive.applicationInfo ?: return null
+            appInfo.sourceDir = apkPath
+            appInfo.publicSourceDir = apkPath
+            appInfo.loadIcon(pm)
+        }.getOrNull()
     }
 
     private fun drawableToBitmap(drawable: Drawable): Bitmap {

@@ -15,8 +15,8 @@ android {
         applicationId = "dev.zax4r0.droidmode"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "1.3.0"
+        versionCode = 36
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -81,7 +81,9 @@ android {
 
 val copySidecarTemplateTask = tasks.register<Copy>("copySidecarTemplate") {
     dependsOn(":sidecar:assembleRelease")
-    from(project(":sidecar").layout.buildDirectory.file("outputs/apk/release/sidecar-release-unsigned.apk"))
+    from(project(":sidecar").layout.buildDirectory.dir("outputs/apk/release")) {
+        include("sidecar-release*.apk")
+    }
     into("src/main/assets")
     rename { "sidecar_template.apk" }
 }

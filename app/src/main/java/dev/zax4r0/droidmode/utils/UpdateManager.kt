@@ -147,9 +147,14 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
-            badge = "M3 Expressive",
-            title = "Material 3 Expressive UI & Drawer Navigation",
-            description = "Full-app Material 3 Expressive redesign with dynamic typography, unified navigation drawer, native vector icons, and smoother layouts across every screen."
+            badge = "Private Space Tab",
+            title = "Manage Private Space from One Single App",
+            description = "Added Personal | Private Space tabs inside App Freezer — select, freeze, unfreeze, launch, auto-refreeze, and sync isolated Private Space sidecar icons directly from Personal space with no second DroidMode install needed."
+        ),
+        WhatsNewItem(
+            badge = "Drawer Bridge",
+            title = "Zero-Polling Private Space Icon Bridge",
+            description = "Event-driven Porter bridge catches taps on greyscale Private Space drawer icons in milliseconds so frozen apps unfreeze and launch seamlessly even without DroidMode installed in Private Space."
         ),
         WhatsNewItem(
             badge = "Porter SDK",
@@ -157,19 +162,9 @@ object UpdateManager {
             description = "Connects directly over the native Porter wire (with automatic Shizuku fallback), using Porter's managed shell service and binder forwarding."
         ),
         WhatsNewItem(
-            badge = "Private Space",
-            title = "Freezer-Only Mode & Isolated Per-Profile Sidecars",
-            description = "Each profile gets its own isolated sidecar package, and Android Private Space opens directly into App Freezer without running main-profile controllers."
-        ),
-        WhatsNewItem(
-            badge = "New Icon",
-            title = "Redesigned Droid Mode Visor Adaptive App Icon",
-            description = "Crisp Android dome + mode-switch visor adaptive icon with a Pixel Material You themed monochrome layer and high-DPI raster assets."
-        ),
-        WhatsNewItem(
-            badge = "Open Source",
-            title = "Full Third-Party Credits & License Notices",
-            description = "Added complete attribution notices (NOTICE, THIRD_PARTY_LICENSES.md, README credits, and in-app Open Source Licenses under Settings & About)."
+            badge = "M3 Expressive",
+            title = "Redesigned UI, Visor Icon & Open Source Credits",
+            description = "Material 3 Expressive design system, Droid Mode Visor adaptive icon, and complete in-app Open Source Licenses."
         )
     )
 

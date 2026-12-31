@@ -46,6 +46,9 @@ class DroidModeApplication : Application() {
                 WifiPriorityController.refresh(scan = false)
             }
             AppFreezerController.refresh(this@DroidModeApplication)
+            if (!isPrivateSpace) {
+                AppFreezerController.refreshPrivateSpace(this@DroidModeApplication)
+            }
             DroidModeWidgetsUpdater.updateAll(this@DroidModeApplication)
         }
     }

@@ -46,6 +46,22 @@ class SidecarProvider : ContentProvider() {
                 }
                 return Bundle().apply { putBoolean(EXTRA_SUCCESS, true) }
             }
+            METHOD_SET_ALL_STATES_CSV -> {
+                val pairs = extras?.getString(EXTRA_PAIRS).orEmpty()
+                if (pairs.isNotBlank()) {
+                    pairs.split(',').forEach { entry ->
+                        val sep = entry.indexOf('=')
+                        if (sep > 0 && sep < entry.length - 1) {
+                            val pkg = entry.substring(0, sep).trim()
+                            val enabled = entry.substring(sep + 1).trim() == "1"
+                            if (pkg.isNotEmpty()) {
+                                setComponentEnabled(ctx, toAliasClassName(ctx, pkg), enabled)
+                            }
+                        }
+                    }
+                }
+                return Bundle().apply { putBoolean(EXTRA_SUCCESS, true) }
+            }
         }
         return null
     }
@@ -82,12 +98,14 @@ class SidecarProvider : ContentProvider() {
         private const val TAG = "SidecarProvider"
         const val METHOD_SET_STATE = "set_state"
         const val METHOD_SET_ALL_STATES = "set_all_states"
+        const val METHOD_SET_ALL_STATES_CSV = "set_all_states_csv"
 
         const val EXTRA_PACKAGE = "package"
         const val EXTRA_ALIAS = "alias"
         const val EXTRA_ENABLED = "enabled"
         const val EXTRA_PACKAGES = "packages"
         const val EXTRA_STATES = "states"
+        const val EXTRA_PAIRS = "pairs"
         const val EXTRA_EXPECTED_USER_ID = "expected_user_id"
         const val EXTRA_SUCCESS = "success"
     }
