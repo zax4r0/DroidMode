@@ -63,6 +63,9 @@ fun SettingsScreen(
 
     val isPorterRunning by ShizukuHelper.isAvailable.collectAsState()
     val hasPorterPermission by ShizukuHelper.hasPermission.collectAsState()
+    val activeBackend by ShizukuHelper.backend.collectAsState()
+    val porterAvailability by ShizukuHelper.availability.collectAsState()
+    val backendName = ShizukuHelper.activeBackendLabel(activeBackend)
     val hasWriteSecure = remember(hasPorterPermission) {
         SettingsHelper.hasWriteSecureSettings(context)
     }
@@ -752,14 +755,16 @@ fun SettingsScreen(
             }
 
             item(key = "perm_shizuku") {
+                val isNotInstalled = porterAvailability is eu.darken.porter.sdk.PorterAvailability.NotInstalled
                 SettingsItem(
-                    title = "Porter / Shizuku Service",
+                    title = "Porter Service",
                     icon = Icons.Rounded.VerifiedUser,
                     summary = when {
-                        hasPorterPermission && isPrivateSpace -> "Granted & Running • App Freezer & isolated sidecar active"
-                        hasPorterPermission -> "Granted & Running • Full telephony & Wi-Fi control active"
-                        isPorterRunning -> "Running • Tap to grant permission"
-                        else -> "Not running • Start Porter / Shizuku for privileged controls"
+                        hasPorterPermission && isPrivateSpace -> "Connected via $backendName • App Freezer & isolated sidecar active"
+                        hasPorterPermission -> "Connected via $backendName • Full telephony, Wi-Fi & freezer control active"
+                        isPorterRunning -> "$backendName running • Tap to grant permission"
+                        isNotInstalled -> "Not installed • Tap to open Porter setup guide"
+                        else -> "Not running • Tap to open Porter"
                     },
                     trailing = {
                         StatusShape(
@@ -772,8 +777,8 @@ fun SettingsScreen(
                         )
                     },
                     onClick = {
-                        if (!hasPorterPermission) ShizukuHelper.requestPermission()
-                        else ShizukuHelper.updateState()
+                        if (!hasPorterPermission) ShizukuHelper.requestPermission(context)
+                        else ShizukuHelper.updateState(context)
                     }
                 )
             }
@@ -798,7 +803,7 @@ fun SettingsScreen(
                                 size = 28.dp
                             )
                         },
-                        onClick = { ShizukuHelper.updateState() }
+                        onClick = { ShizukuHelper.updateState(context) }
                     )
                 }
             }

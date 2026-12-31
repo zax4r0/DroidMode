@@ -88,7 +88,7 @@ fun HomeScreen(
     val downloadState by UpdateManager.downloadState.collectAsState()
 
     LaunchedEffect(hasPorterPermission) {
-        ShizukuHelper.updateState()
+        ShizukuHelper.updateState(context)
         NetworkModeController.refresh(context)
         WifiPriorityController.refresh()
     }
@@ -115,12 +115,12 @@ fun HomeScreen(
                     ExpressiveStatusBanner(
                         title = if (!isPorterRunning) "Porter is not running" else "Permission required",
                         summary = if (!isPorterRunning) {
-                            "Start Porter / Shizuku to unlock system controls"
+                            "Tap to open Porter and unlock system controls"
                         } else {
-                            "Tap to grant Porter / Shizuku permission"
+                            "Tap to grant Porter permission"
                         },
                         status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
-                        onClick = { ShizukuHelper.requestPermission() }
+                        onClick = { ShizukuHelper.requestPermission(context) }
                     )
                 }
             }
@@ -501,7 +501,7 @@ fun HomeScreen(
                                 )
                             }
                             Text(
-                                if (selectedFreezerApps.isEmpty()) "Choose apps to freeze with Shizuku"
+                                if (selectedFreezerApps.isEmpty()) "Choose apps to freeze with Porter"
                                 else "$frozenAppCount/${selectedFreezerApps.size} selected apps frozen",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (frozenAppCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -799,7 +799,7 @@ private fun OtaQuickBannerCard(
                     }
                     val sub = when (downloadState) {
                         is UpdateManager.DownloadState.Downloading -> UpdateManager.formatDownloadStatus(downloadState)
-                        is UpdateManager.DownloadState.Installing -> "Applying update via Porter / Shizuku..."
+                        is UpdateManager.DownloadState.Installing -> "Applying update via Porter..."
                         is UpdateManager.DownloadState.ReadyToInstall -> "Tap Install to apply update now"
                         is UpdateManager.DownloadState.Failed -> downloadState.message
                         UpdateManager.DownloadState.Idle -> availableUpdate?.releaseTitle.orEmpty()

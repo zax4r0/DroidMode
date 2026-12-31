@@ -189,9 +189,8 @@ object NetworkModeController {
     suspend fun setDefaultDataSubId(context: Context, subId: Int) {
         withContext(Dispatchers.IO) {
             try {
-                val binder = rikka.shizuku.SystemServiceHelper.getSystemService("isub")
-                if (binder != null) {
-                    val wrappedBinder = rikka.shizuku.ShizukuBinderWrapper(binder)
+                val wrappedBinder = ShizukuHelper.wrapSystemService("isub")
+                if (wrappedBinder != null) {
                     val stubClass = Class.forName("com.android.internal.telephony.ISub\$Stub")
                     val asInterfaceMethod = stubClass.getMethod("asInterface", android.os.IBinder::class.java)
                     val iSubInstance = asInterfaceMethod.invoke(null, wrappedBinder)

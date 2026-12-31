@@ -112,8 +112,12 @@ fun AppFreezerScreen(
     val apps by AppFreezerController.apps.collectAsState()
     val loading by AppFreezerController.isLoading.collectAsState()
     val operation by AppFreezerController.operation.collectAsState()
-    val isShizukuAvailable by ShizukuHelper.isAvailable.collectAsState()
+    val isPorterAvailable by ShizukuHelper.isAvailable.collectAsState()
     val hasPermission by ShizukuHelper.hasPermission.collectAsState()
+    val permanentlyDenied by ShizukuHelper.permanentlyDenied.collectAsState()
+    val activeBackend by ShizukuHelper.backend.collectAsState()
+    val porterAvailability by ShizukuHelper.availability.collectAsState()
+    val backendName = ShizukuHelper.activeBackendLabel(activeBackend)
     var query by remember { mutableStateOf("") }
     var isBuildingSidecar by remember { mutableStateOf(false) }
     val currentUserId = remember { SidecarBuilder.currentUserId() }
@@ -272,7 +276,7 @@ fun AppFreezerScreen(
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = {
-                            Text(if (hasUsageAccess) "Usage Access: Granted" else "Grant Usage Access (Shizuku)")
+                            Text(if (hasUsageAccess) "Usage Access: Granted" else "Grant Usage Access ($backendName)")
                         },
                         leadingIcon = {
                             Icon(if (hasUsageAccess) Icons.Rounded.CheckCircle else Icons.Rounded.Security, null)
@@ -398,6 +402,8 @@ fun AppFreezerScreen(
             }
 
             if (!hasPermission) {
+                val isInstalledStopped = porterAvailability is eu.darken.porter.sdk.PorterAvailability.InstalledNotConnected
+                val isNotInstalled = porterAvailability is eu.darken.porter.sdk.PorterAvailability.NotInstalled
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.errorContainer,
@@ -415,14 +421,24 @@ fun AppFreezerScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (isShizukuAvailable) "Shizuku permission required" else "Shizuku not running",
+                                when {
+                                    isPorterAvailable && permanentlyDenied -> "$backendName permission denied"
+                                    isPorterAvailable -> "$backendName permission required"
+                                    isNotInstalled -> "Porter not installed"
+                                    else -> "Porter not running"
+                                },
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Text(
-                                if (isShizukuAvailable) {
-                                    "Grant Shizuku access in $profileLabel to freeze apps and sync isolated drawer icons."
-                                } else {
-                                    "Start Shizuku, then tap Check to enable App Freezer in $profileLabel."
+                                when {
+                                    isPorterAvailable && permanentlyDenied ->
+                                        "Allow DroidMode in $backendName settings to freeze apps in $profileLabel."
+                                    isPorterAvailable ->
+                                        "Grant $backendName access in $profileLabel to freeze apps and sync isolated drawer icons."
+                                    isNotInstalled ->
+                                        "Install Porter (or Shizuku) to enable App Freezer in $profileLabel."
+                                    else ->
+                                        "Start Porter to enable App Freezer in $profileLabel."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
@@ -430,15 +446,17 @@ fun AppFreezerScreen(
                         }
                         Button(
                             shape = CircleShape,
-                            onClick = {
-                                if (isShizukuAvailable) {
-                                    ShizukuHelper.requestPermission()
-                                } else {
-                                    ShizukuHelper.updateState()
-                                }
-                            }
+                            onClick = { ShizukuHelper.requestPermission(context) }
                         ) {
-                            Text(if (isShizukuAvailable) "Grant" else "Check")
+                            Text(
+                                when {
+                                    isPorterAvailable && permanentlyDenied -> "Open"
+                                    isPorterAvailable -> "Grant"
+                                    isInstalledStopped -> "Open"
+                                    isNotInstalled -> "Setup"
+                                    else -> "Open"
+                                }
+                            )
                         }
                     }
                 }

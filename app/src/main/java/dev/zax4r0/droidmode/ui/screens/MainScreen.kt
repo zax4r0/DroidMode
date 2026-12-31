@@ -77,6 +77,9 @@ fun MainScreen() {
     val showWhatsNew by UpdateManager.showWhatsNew.collectAsState()
     val isShizukuAvailable by ShizukuHelper.isAvailable.collectAsState()
     val hasShizukuPermission by ShizukuHelper.hasPermission.collectAsState()
+    val activeBackend by ShizukuHelper.backend.collectAsState()
+    val incompatibility by ShizukuHelper.incompatibility.collectAsState()
+    val backendName = ShizukuHelper.activeBackendLabel(activeBackend)
     val reducedMotion = LocalReducedMotion.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
@@ -119,9 +122,10 @@ fun MainScreen() {
         else -> ExpressiveStatus.Error
     }
     val shizukuSubtitle = when {
-        hasShizukuPermission -> "Shizuku mode (Ready)"
-        isShizukuAvailable -> "Shizuku detected (Authorize)"
-        else -> "Shizuku not running"
+        hasShizukuPermission -> "$backendName Ready"
+        isShizukuAvailable -> "$backendName detected (Authorize)"
+        incompatibility != null -> if (incompatibility!!.serverTooOld) "Update Porter" else "Update DroidMode for Porter"
+        else -> "Porter not running"
     }
 
     ModalNavigationDrawer(

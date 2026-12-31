@@ -105,9 +105,9 @@ fun AnimatorScreen(
                 item(key = "porter_warning") {
                     ExpressiveStatusBanner(
                         title = if (!isPorterRunning) "Porter is not running" else "Permission required",
-                        summary = "Grant Porter / Shizuku or WRITE_SECURE_SETTINGS permission to adjust system animations",
+                        summary = "Grant Porter or WRITE_SECURE_SETTINGS permission to adjust system animations",
                         status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
-                        onClick = { ShizukuHelper.requestPermission() }
+                        onClick = { ShizukuHelper.requestPermission(context) }
                     )
                     Spacer(Modifier.height(8.dp))
                 }

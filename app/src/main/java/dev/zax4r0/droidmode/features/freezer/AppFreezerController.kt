@@ -16,9 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
-import rikka.shizuku.Shizuku
-import rikka.shizuku.ShizukuBinderWrapper
-import rikka.shizuku.SystemServiceHelper
 
 data class FreezableApp(
     val packageName: String,
@@ -252,7 +249,7 @@ object AppFreezerController {
             } else {
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
             }
-            val caller = if (Shizuku.getUid() == 0) "dev.zax4r0.droidmode" else "com.android.shell"
+            val caller = if (ShizukuHelper.getUid() == 0) "dev.zax4r0.droidmode" else "com.android.shell"
 
             val attempts = listOf<() -> Any?>(
                 {
@@ -281,13 +278,13 @@ object AppFreezerController {
     }
 
     private fun getService(serviceName: String, stubClassName: String): Any? = runCatching {
-        val binder = SystemServiceHelper.getSystemService(serviceName) ?: return null
+        val wrappedBinder = ShizukuHelper.wrapSystemService(serviceName) ?: return null
         val stubClass = Class.forName(stubClassName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            HiddenApiBypass.invoke(stubClass, null, "asInterface", ShizukuBinderWrapper(binder))
+            HiddenApiBypass.invoke(stubClass, null, "asInterface", wrappedBinder)
         } else {
             stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, ShizukuBinderWrapper(binder))
+                .invoke(null, wrappedBinder)
         }
     }.getOrNull()
 }

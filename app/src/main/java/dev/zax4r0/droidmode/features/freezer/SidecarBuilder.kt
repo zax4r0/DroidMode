@@ -194,7 +194,7 @@ object SidecarBuilder {
                 val userId = currentUserId()
 
                 if (!ShizukuHelper.hasPorterPermission()) {
-                    return@withContext Result.failure(IllegalStateException("Shizuku permission required"))
+                    return@withContext Result.failure(IllegalStateException("Porter permission required"))
                 }
 
                 // 1. Copy sidecar_template.apk from assets to cache
@@ -245,7 +245,7 @@ object SidecarBuilder {
                 // 5. Install strictly for the current profile/user via Shizuku stream
                 val (installSuccess, installMessage) = ShizukuHelper.installApk(signedFile, userId)
                 if (!installSuccess) {
-                    return@withContext Result.failure(Exception("Shizuku install failed: $installMessage"))
+                    return@withContext Result.failure(Exception("Porter install failed: $installMessage"))
                 }
 
                 // 6. Remove legacy shared sidecar from THIS profile only (never affects other profiles)

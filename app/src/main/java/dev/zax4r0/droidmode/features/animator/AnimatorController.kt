@@ -105,7 +105,7 @@ object AnimatorController {
         if (SettingsHelper.hasWriteSecureSettings(context)) {
             SettingsHelper.putGlobalFloat(cr, settingKey, value)
         } else if (ShizukuHelper.hasPorterPermission()) {
-            ShizukuHelper.runCommand("settings put global $settingKey $value")
+            ShizukuHelper.runCommandAsync("settings put global $settingKey $value")
         }
     }
 

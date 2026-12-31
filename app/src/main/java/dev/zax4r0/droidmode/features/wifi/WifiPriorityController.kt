@@ -13,9 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.lsposed.hiddenapibypass.HiddenApiBypass
-import rikka.shizuku.Shizuku
-import rikka.shizuku.ShizukuBinderWrapper
-import rikka.shizuku.SystemServiceHelper
 
 object WifiPriorityController {
 
@@ -191,14 +188,14 @@ object WifiPriorityController {
 
     // IWifiManager.enableNetwork(netId, disableOthers, pkg): for a privileged caller this connects
     // to an already-saved network (what Settings does on tap), for any security type, no password.
-    // The package must match the caller's uid, which is "root" for root Shizuku and shell otherwise.
+    // The package must match the caller's uid, which is "root" for root Porter and shell otherwise.
     private fun connectSaved(netId: Int): Boolean = try {
         hiddenApiExempted
-        val binder: IBinder = ShizukuBinderWrapper(SystemServiceHelper.getSystemService("wifi"))
+        val binder: IBinder = ShizukuHelper.wrapSystemService("wifi") ?: return false
         val wifi = Class.forName("android.net.wifi.IWifiManager\$Stub")
             .getMethod("asInterface", IBinder::class.java)
             .invoke(null, binder)
-        val pkg = if (Shizuku.getUid() == 0) "root" else "com.android.shell"
+        val pkg = if (ShizukuHelper.getUid() == 0) "root" else "com.android.shell"
         Class.forName("android.net.wifi.IWifiManager")
             .getMethod(
                 "enableNetwork",

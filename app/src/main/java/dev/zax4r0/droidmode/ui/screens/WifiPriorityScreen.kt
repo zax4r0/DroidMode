@@ -108,7 +108,7 @@ fun WifiPriorityScreen(
     }
 
     LaunchedEffect(hasPorterPermission) {
-        ShizukuHelper.updateState()
+        ShizukuHelper.updateState(context)
         while (true) {
             WifiPriorityController.refresh()
             delay(5_000)
@@ -166,10 +166,10 @@ fun WifiPriorityScreen(
                         summary = if (!isPorterRunning) {
                             "Start Porter to switch Wi-Fi networks"
                         } else {
-                            "Tap to grant Porter / Shizuku permission"
+                            "Tap to grant Porter permission"
                         },
                         status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
-                        onClick = { ShizukuHelper.requestPermission() }
+                        onClick = { ShizukuHelper.requestPermission(context) }
                     )
                     Spacer(Modifier.height(8.dp))
                 }

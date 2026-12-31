@@ -67,7 +67,7 @@ fun SmartNetworkScreen(
     }
 
     LaunchedEffect(hasPorterPermission) {
-        ShizukuHelper.updateState()
+        ShizukuHelper.updateState(context)
         NetworkModeController.refresh(context)
     }
 
@@ -120,10 +120,10 @@ fun SmartNetworkScreen(
                         summary = if (!isPorterRunning) {
                             "Start Porter to auto-switch network modes & data SIM"
                         } else {
-                            "Tap to grant Porter / Shizuku permission"
+                            "Tap to grant Porter permission"
                         },
                         status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
-                        onClick = { ShizukuHelper.requestPermission() }
+                        onClick = { ShizukuHelper.requestPermission(context) }
                     )
                     Spacer(Modifier.height(8.dp))
                 }

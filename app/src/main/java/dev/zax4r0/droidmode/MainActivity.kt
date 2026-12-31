@@ -33,7 +33,7 @@ class MainActivity : ComposeActivity() {
 
     override fun onResume() {
         super.onResume()
-        ShizukuHelper.updateState()
+        ShizukuHelper.updateState(this)
         UpdateManager.onActivityResumed(this)
     }
 

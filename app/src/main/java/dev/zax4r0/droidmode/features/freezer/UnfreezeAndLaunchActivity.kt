@@ -56,7 +56,7 @@ class UnfreezeAndLaunchActivity : Activity() {
                     Toast.makeText(this@UnfreezeAndLaunchActivity, "Cannot launch $targetPkg", Toast.LENGTH_SHORT).show()
                 }
             } else {
-                Toast.makeText(this@UnfreezeAndLaunchActivity, "Failed to unfreeze $targetPkg (Check Shizuku)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@UnfreezeAndLaunchActivity, "Failed to unfreeze $targetPkg (Check Porter)", Toast.LENGTH_SHORT).show()
             }
             DroidModeWidgetsUpdater.updateAll(applicationContext)
             finish()

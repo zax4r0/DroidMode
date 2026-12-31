@@ -38,9 +38,9 @@ class DroidModeApplication : Application() {
         DroidModeWidgetsUpdater.updateAll(this)
 
         appScope.launch {
-            // Wait briefly for Shizuku binder to attach on cold process start
+            // Wait briefly for Porter binder to attach on cold process start
             delay(600L)
-            ShizukuHelper.updateState()
+            ShizukuHelper.updateState(this@DroidModeApplication)
             if (!isPrivateSpace) {
                 NetworkModeController.refresh(this@DroidModeApplication)
                 WifiPriorityController.refresh(scan = false)

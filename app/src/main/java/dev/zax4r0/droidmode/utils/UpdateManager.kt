@@ -147,24 +147,24 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
+            badge = "Porter SDK",
+            title = "Native Porter SDK Integration (Direct Porter Wire)",
+            description = "Replaced legacy Shizuku API libraries with the official Porter SDK (sdk-extras 0.9.1) for direct Porter connections, shell execution, and binder forwarding—with automatic Shizuku fallback if Porter is not installed."
+        ),
+        WhatsNewItem(
             badge = "Private Space",
-            title = "Freezer-Only Mode Inside Android Private Space",
-            description = "When running inside Android Private Space, DroidMode opens directly into App Freezer and disables Cellular, Wi-Fi Priority, Smart Network, Caffeine, and Animator controllers so Private Space never collides with your main profile."
+            title = "Freezer-Only Mode & Isolated Per-Profile Sidecars",
+            description = "Android Private Space opens directly into App Freezer with its own isolated sidecar package and disables Cellular, Wi-Fi Priority, Smart Network, Caffeine, and Animator controllers."
         ),
         WhatsNewItem(
-            badge = "Isolation",
-            title = "Isolated Sidecar per Profile (Personal, Work & Private Space)",
-            description = "Each Android profile builds and installs its own isolated sidecar package, provider authority, and broadcast channel so icons never collide or overwrite each other."
+            badge = "Reliability",
+            title = "Smart Porter Manager Launch & Permission Recovery",
+            description = "Detects whether Porter is stopped, not installed, permanently denied, or incompatible, and opens Porter or the setup guide directly on tap."
         ),
         WhatsNewItem(
-            badge = "Shizuku",
-            title = "Direct Shizuku Banner & User-Scoped Commands",
-            description = "Authorize Shizuku right from App Freezer in Private Space, with every freeze, force-stop, broadcast, Usage Access, and OTA command strictly scoped to the active profile."
-        ),
-        WhatsNewItem(
-            badge = "Migration",
-            title = "Clean Settings & Legacy Sidecar Migration",
-            description = "Private Space Settings keeps only OTA updates, Shizuku status, and About, while App Freezer provides one-tap migration away from legacy shared sidecars."
+            badge = "Performance",
+            title = "Non-Blocking Shell & Concurrent APK Stream Installs",
+            description = "Uses Porter's managed shell service for commands and sidecar/OTA streaming installs without hidden API reflection or main-thread stalls."
         )
     )
 

@@ -73,7 +73,7 @@ fun SimManagerScreen(
     }
 
     LaunchedEffect(hasPorterPermission) {
-        ShizukuHelper.updateState()
+        ShizukuHelper.updateState(context)
         NetworkModeController.refresh(context)
     }
 
@@ -117,7 +117,7 @@ fun SimManagerScreen(
                             "Tap to grant Porter / Shizuku permission"
                         },
                         status = if (!isPorterRunning) ExpressiveStatus.Error else ExpressiveStatus.Warning,
-                        onClick = { ShizukuHelper.requestPermission() }
+                        onClick = { ShizukuHelper.requestPermission(context) }
                     )
                     Spacer(Modifier.height(8.dp))
                 }
