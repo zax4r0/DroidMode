@@ -48,6 +48,9 @@ object ShizukuHelper {
         }
     }
 
+    // Android assigns each user/profile a block of 100,000 UIDs; myUid() / 100_000 identifies this profile.
+    fun currentUserId(): Int = android.os.Process.myUid() / 100_000
+
     fun updateState() {
         val available = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
         _isAvailable.value = available
@@ -59,10 +62,11 @@ object ShizukuHelper {
         _hasPermission.value = granted
         if (granted && !permissionsGrantedOnce) {
             permissionsGrantedOnce = true
+            val userId = currentUserId()
             helperScope.launch {
-                runCommand("pm grant $APP_PACKAGE android.permission.POST_NOTIFICATIONS")
-                runCommand("pm grant $APP_PACKAGE android.permission.WRITE_SECURE_SETTINGS")
-                runCommand("appops set $APP_PACKAGE REQUEST_INSTALL_PACKAGES allow")
+                runCommand("pm grant --user $userId $APP_PACKAGE android.permission.POST_NOTIFICATIONS")
+                runCommand("pm grant --user $userId $APP_PACKAGE android.permission.WRITE_SECURE_SETTINGS")
+                runCommand("appops set --user $userId $APP_PACKAGE REQUEST_INSTALL_PACKAGES allow")
             }
         }
     }
@@ -120,9 +124,9 @@ object ShizukuHelper {
         }
     }
 
-    fun installApk(file: java.io.File, userId: Int = android.os.Process.myUid() / 100_000): Pair<Boolean, String> {
+    fun installApk(file: java.io.File, userId: Int = currentUserId()): Pair<Boolean, String> {
         if (!hasPorterPermission()) return false to "Shizuku permission not granted"
-        val tmpPath = "/data/local/tmp/sidecar_install_${System.currentTimeMillis()}.apk"
+        val tmpPath = "/data/local/tmp/sidecar_install_${userId}_${System.currentTimeMillis()}.apk"
         val cmd = "cat > '$tmpPath' && chmod 644 '$tmpPath' && pm install -r -d --user $userId '$tmpPath'; RET=\$?; rm -f '$tmpPath'; exit \$RET"
         return try {
             val process = startRemoteProcess(arrayOf("sh", "-c", cmd), null, "/")
@@ -145,6 +149,30 @@ object ShizukuHelper {
         } catch (e: Exception) {
             Log.e(TAG, "installApk exception", e)
             false to (e.message ?: "Exception during install")
+        }
+    }
+
+    fun uninstallPackage(packageName: String, userId: Int = currentUserId()): Pair<Boolean, String> {
+        if (!hasPorterPermission()) return false to "Shizuku permission not granted"
+        if (!packageName.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))) {
+            return false to "Invalid package name"
+        }
+        val cmd = "pm uninstall --user $userId '$packageName'"
+        return try {
+            val process = startRemoteProcess(arrayOf("sh", "-c", cmd), null, "/")
+            val stdout = process.inputStream.bufferedReader().use { it.readText() }
+            val stderr = process.errorStream.bufferedReader().use { it.readText() }
+            val code = process.waitFor()
+            val output = (stdout + "\n" + stderr).trim()
+            if (code != 0) {
+                Log.w(TAG, "uninstallPackage($packageName, u$userId) failed (code $code): $output")
+                false to (if (output.isNotBlank()) output else "Exit code $code")
+            } else {
+                true to output
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "uninstallPackage exception", e)
+            false to (e.message ?: "Exception during uninstall")
         }
     }
 }

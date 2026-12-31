@@ -147,24 +147,24 @@ object UpdateManager {
 
     fun getWhatsNewHighlights(version: String): List<WhatsNewItem> = listOf(
         WhatsNewItem(
-            badge = "M3 Expressive",
-            title = "Material 3 Expressive Redesign Across Every Screen",
-            description = "DroidMode now uses Material 3 Expressive with expressive spring motion, Roboto Flex emphasized typography, and Roboto Mono readouts for package IDs, RF metrics, and scale values."
+            badge = "Isolation",
+            title = "Isolated Sidecar per Profile (Personal, Work & Private Space)",
+            description = "Each Android profile now builds and installs its own isolated sidecar package, provider authority, and broadcast channel so Personal, Work Profile, and Pixel Private Space icons never collide or overwrite each other."
         ),
         WhatsNewItem(
-            badge = "Expressive Shapes",
-            title = "Morphing Badges & Semantic Status Indicators",
-            description = "Feature icons morph into Material 3 Expressive polygons when active, and permission or connection states pair distinct shapes with fixed semantic colors."
+            badge = "Shizuku",
+            title = "User-Scoped Freeze, Force-Stop & Permission Commands",
+            description = "All Shizuku freeze, force-stop, broadcast, Usage Access, and OTA commands are now strictly scoped to the active profile user ID."
         ),
         WhatsNewItem(
-            badge = "Wavy Progress",
-            title = "Wavy Progress Bars & Live Quality Gauges",
-            description = "Software updates use expressive wavy progress bars, and Smart Network telemetry displays live circular wavy score gauges for Wi-Fi and SIM signal quality."
+            badge = "Tracker",
+            title = "Profile-Aware Auto-Freeze Tracking",
+            description = "Foreground tracking now distinguishes profile user IDs and detects switches from Work Profile or Private Space back to the main launcher."
         ),
         WhatsNewItem(
-            badge = "Accessibility",
-            title = "Live Reduced-Motion Support & Adaptive Layout",
-            description = "Automatically respects system animation scale 0.0x by simplifying morphs, waves, and page transitions, with centered layouts tailored for tablets and foldables."
+            badge = "Migration",
+            title = "One-Tap Legacy Sidecar Migration & Cleanup",
+            description = "Detects older shared sidecar installs, shows the active profile badge in App Freezer, and removes leftover dummy icons safely for the current profile only."
         )
     )
 
@@ -313,8 +313,9 @@ object UpdateManager {
             try {
                 // Ensure notifications and install permissions are granted via Shizuku if available
                 if (ShizukuHelper.hasPorterPermission()) {
-                    ShizukuHelper.runCommand("pm grant ${appContext.packageName} android.permission.POST_NOTIFICATIONS")
-                    ShizukuHelper.runCommand("appops set ${appContext.packageName} REQUEST_INSTALL_PACKAGES allow")
+                    val userId = ShizukuHelper.currentUserId()
+                    ShizukuHelper.runCommand("pm grant --user $userId ${appContext.packageName} android.permission.POST_NOTIFICATIONS")
+                    ShizukuHelper.runCommand("appops set --user $userId ${appContext.packageName} REQUEST_INSTALL_PACKAGES allow")
                 }
 
                 var currentUrl = URL(downloadUrl)
@@ -399,9 +400,9 @@ object UpdateManager {
                 if (ShizukuHelper.hasPorterPermission()) {
                     _downloadState.value = DownloadState.Installing(update.versionName)
                     notifyInstalling(appContext, update.versionName)
-                    val tmpPath = "/data/local/tmp/DroidMode_update.apk"
-                    val installedViaShizuku = ShizukuHelper.runCommand(
-                        "cp '${destinationFile.absolutePath}' $tmpPath && chmod 644 $tmpPath && pm install -r $tmpPath && rm -f $tmpPath"
+                    val (installedViaShizuku, _) = ShizukuHelper.installApk(
+                        destinationFile,
+                        ShizukuHelper.currentUserId()
                     )
                     if (installedViaShizuku) {
                         // PackageManager replaces the app and restarts MainActivity automatically
@@ -440,9 +441,9 @@ object UpdateManager {
             _downloadState.value = DownloadState.Installing(ready.versionName)
             notifyInstalling(appContext, ready.versionName)
             downloadScope.launch {
-                val tmpPath = "/data/local/tmp/DroidMode_update.apk"
-                val ok = ShizukuHelper.runCommand(
-                    "cp '${ready.apkFile.absolutePath}' $tmpPath && chmod 644 $tmpPath && pm install -r $tmpPath && rm -f $tmpPath"
+                val (ok, _) = ShizukuHelper.installApk(
+                    ready.apkFile,
+                    ShizukuHelper.currentUserId()
                 )
                 if (!ok) {
                     _downloadState.value = DownloadState.ReadyToInstall(ready.versionName, ready.apkFile)

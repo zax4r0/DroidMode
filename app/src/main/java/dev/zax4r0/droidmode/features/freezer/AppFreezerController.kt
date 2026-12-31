@@ -91,11 +91,13 @@ object AppFreezerController {
                 .asSequence()
                 .filter {
                     it != appContext.packageName &&
-                        it != SidecarBuilder.SIDECAR_PACKAGE &&
+                        !SidecarBuilder.isSidecarPackage(it) &&
                         it != "dev.zax4r0.permissionmanager"
                 }
                 .distinct()
                 .toList()
+
+            SidecarBuilder.cleanupLegacySidecarIfNeeded(appContext, selected.isNotEmpty())
 
             _apps.value = packageNames.mapNotNull { packageName ->
                 runCatching {
@@ -129,20 +131,17 @@ object AppFreezerController {
 
     suspend fun setFrozen(context: Context, packageName: String, frozen: Boolean): Boolean =
         withContext(Dispatchers.IO) {
-            if (!validPackageName(packageName) || packageName == context.packageName) return@withContext false
+            if (!validPackageName(packageName) ||
+                packageName == context.packageName ||
+                SidecarBuilder.isSidecarPackage(packageName)
+            ) return@withContext false
             if (!ShizukuHelper.hasPorterPermission()) return@withContext false
 
             _operation.value = if (frozen) "Freezing…" else "Unfreezing…"
             try {
                 val userId = currentUserId()
                 val success = setEnabledWithShizuku(packageName, !frozen) ||
-                    ShizukuHelper.runCommand(
-                        if (frozen) {
-                            "am force-stop $packageName; pm disable-user --user $userId $packageName"
-                        } else {
-                            "pm enable --user $userId $packageName"
-                        }
-                    )
+                    ShizukuHelper.runCommand(buildFreezeShellCommand(userId, packageName, frozen))
                 if (success) {
                     _apps.value = _apps.value.map {
                         if (it.packageName == packageName) it.copy(isFrozen = frozen) else it
@@ -234,13 +233,20 @@ object AppFreezerController {
         }
 
     // Android assigns each user a block of 100,000 UIDs; the app's UID identifies its profile.
-    private fun currentUserId(): Int = android.os.Process.myUid() / 100_000
+    private fun currentUserId(): Int = ShizukuHelper.currentUserId()
+
+    internal fun buildFreezeShellCommand(userId: Int, packageName: String, frozen: Boolean): String =
+        if (frozen) {
+            "am force-stop --user $userId $packageName; pm disable-user --user $userId $packageName"
+        } else {
+            "pm enable --user $userId $packageName"
+        }
 
     private fun setEnabledWithShizuku(packageName: String, enabled: Boolean): Boolean {
         return try {
-            if (!enabled) ShizukuHelper.runCommand("am force-stop $packageName")
-            val pm = getService("package", "android.content.pm.IPackageManager\$Stub") ?: return false
             val userId = currentUserId()
+            if (!enabled) ShizukuHelper.runCommand("am force-stop --user $userId $packageName")
+            val pm = getService("package", "android.content.pm.IPackageManager\$Stub") ?: return false
             val newState = if (enabled) {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             } else {

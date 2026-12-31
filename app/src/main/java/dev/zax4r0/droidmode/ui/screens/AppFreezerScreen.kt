@@ -114,7 +114,10 @@ fun AppFreezerScreen(
     val hasPermission by ShizukuHelper.hasPermission.collectAsState()
     var query by remember { mutableStateOf("") }
     var isBuildingSidecar by remember { mutableStateOf(false) }
-    var sidecarInstalled by remember { mutableStateOf(SidecarBuilder.isSidecarInstalled(context)) }
+    val currentUserId = remember { SidecarBuilder.currentUserId() }
+    val profileLabel = remember { SidecarBuilder.getProfileLabel(context, currentUserId) }
+    var sidecarInstalled by remember { mutableStateOf(SidecarBuilder.isSidecarInstalled(context, currentUserId)) }
+    var legacySidecarInstalled by remember { mutableStateOf(SidecarBuilder.isLegacySidecarInstalled(context)) }
     var isAppPickerOpen by remember { mutableStateOf(false) }
     var autoFreezeExit by remember { mutableStateOf(AppFreezerController.isAutoFreezeOnExit(context)) }
     var autoFreezeLock by remember { mutableStateOf(AppFreezerController.isAutoFreezeOnLock(context)) }
@@ -167,14 +170,16 @@ fun AppFreezerScreen(
 
     LaunchedEffect(Unit) {
         AppFreezerController.refresh(context)
-        sidecarInstalled = SidecarBuilder.isSidecarInstalled(context)
+        sidecarInstalled = SidecarBuilder.isSidecarInstalled(context, currentUserId)
+        legacySidecarInstalled = SidecarBuilder.isLegacySidecarInstalled(context)
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 scope.launch {
                     AppFreezerController.refresh(context)
-                    sidecarInstalled = SidecarBuilder.isSidecarInstalled(context)
+                    sidecarInstalled = SidecarBuilder.isSidecarInstalled(context, currentUserId)
+                    legacySidecarInstalled = SidecarBuilder.isLegacySidecarInstalled(context)
                 }
             }
         }
@@ -204,7 +209,11 @@ fun AppFreezerScreen(
         title = "App Freezer",
         onBack = onBack,
         onMenuClick = onMenuClick,
-        titleBadge = "${selected.count { it.isFrozen }}/${selected.size} frozen",
+        titleBadge = if (currentUserId != 0) {
+            "$profileLabel • ${selected.count { it.isFrozen }}/${selected.size} frozen"
+        } else {
+            "${selected.count { it.isFrozen }}/${selected.size} frozen"
+        },
         actions = {
             IconButton(
                 onClick = { exportLauncher.launch("droidmode_backup_${System.currentTimeMillis()}.json") },
@@ -277,6 +286,28 @@ fun AppFreezerScreen(
                             }
                         }
                     )
+                    if (sidecarInstalled || legacySidecarInstalled) {
+                        DropdownMenuItem(
+                            text = { Text("Remove Sidecar Icons ($profileLabel)") },
+                            leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                            enabled = hasPermission && !isBuildingSidecar,
+                            onClick = {
+                                showMoreMenu = false
+                                scope.launch {
+                                    isBuildingSidecar = true
+                                    val removed = SidecarBuilder.uninstallSidecarForCurrentUser(context)
+                                    isBuildingSidecar = false
+                                    sidecarInstalled = SidecarBuilder.isSidecarInstalled(context, currentUserId)
+                                    legacySidecarInstalled = SidecarBuilder.isLegacySidecarInstalled(context)
+                                    Toast.makeText(
+                                        context,
+                                        if (removed) "Removed sidecar icons for $profileLabel" else "No sidecar removed",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -327,9 +358,14 @@ fun AppFreezerScreen(
                             isBuildingSidecar = true
                             val result = SidecarBuilder.buildAndInstallSidecar(context, selected)
                             isBuildingSidecar = false
-                            sidecarInstalled = SidecarBuilder.isSidecarInstalled(context)
+                            sidecarInstalled = SidecarBuilder.isSidecarInstalled(context, currentUserId)
+                            legacySidecarInstalled = SidecarBuilder.isLegacySidecarInstalled(context)
                             if (result.isSuccess) {
-                                Toast.makeText(context, "Sidecar synced with ${result.getOrNull()} drawer icons!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    "Isolated sidecar synced for $profileLabel (${result.getOrNull()} icons)",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             } else {
                                 Toast.makeText(context, "Sidecar error: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                             }
@@ -353,6 +389,62 @@ fun AppFreezerScreen(
                     enabled = selected.isNotEmpty()
                 ) {
                     Icon(Icons.Rounded.Widgets, "Pin Widget")
+                }
+            }
+
+            if (legacySidecarInstalled) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Isolate sidecar for $profileLabel",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                "Legacy shared sidecar detected. Migrate to prevent icon conflicts across Personal, Work, and Private Space.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Button(
+                            shape = CircleShape,
+                            enabled = hasPermission && !isBuildingSidecar,
+                            onClick = {
+                                scope.launch {
+                                    isBuildingSidecar = true
+                                    if (selected.isNotEmpty()) {
+                                        val res = SidecarBuilder.buildAndInstallSidecar(context, selected)
+                                        Toast.makeText(
+                                            context,
+                                            if (res.isSuccess) "Migrated sidecar for $profileLabel" else "Migration failed: ${res.exceptionOrNull()?.message}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        SidecarBuilder.uninstallSidecarForCurrentUser(context)
+                                        Toast.makeText(context, "Cleaned up legacy sidecar for $profileLabel", Toast.LENGTH_SHORT).show()
+                                    }
+                                    isBuildingSidecar = false
+                                    sidecarInstalled = SidecarBuilder.isSidecarInstalled(context, currentUserId)
+                                    legacySidecarInstalled = SidecarBuilder.isLegacySidecarInstalled(context)
+                                }
+                            }
+                        ) {
+                            Text(if (selected.isNotEmpty()) "Migrate" else "Clean Up")
+                        }
+                    }
                 }
             }
 

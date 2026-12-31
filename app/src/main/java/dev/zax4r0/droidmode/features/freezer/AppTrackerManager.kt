@@ -22,6 +22,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 object AppTrackerManager {
     private const val TAG = "AppTrackerManager"
+    private const val CROSS_PROFILE_FOREGROUND = "__droidmode_other_profile__"
+    private const val CROSS_PROFILE_LAUNCHER = "__droidmode_other_profile_launcher__"
     private val scope = CoroutineScope(Dispatchers.Default)
     private var trackingJob: Job? = null
     private var screenOffReceiver: BroadcastReceiver? = null
@@ -50,12 +52,17 @@ object AppTrackerManager {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
+    internal fun buildUsageStatsGrantCommand(userId: Int, packageName: String): String =
+        "appops set --user $userId $packageName GET_USAGE_STATS allow; " +
+            "appops set --user $userId $packageName android:get_usage_stats allow; " +
+            "pm grant --user $userId $packageName android.permission.PACKAGE_USAGE_STATS"
+
     suspend fun ensureUsageStatsPermission(context: Context): Boolean {
         if (hasUsageStatsPermission(context)) return true
         if (ShizukuHelper.hasPorterPermission()) {
             val pkg = context.packageName
-            val cmd = "appops set $pkg GET_USAGE_STATS allow; appops set $pkg android:get_usage_stats allow; pm grant $pkg android.permission.PACKAGE_USAGE_STATS"
-            ShizukuHelper.runCommand(cmd)
+            val userId = ShizukuHelper.currentUserId()
+            ShizukuHelper.runCommand(buildUsageStatsGrantCommand(userId, pkg))
             delay(150)
             return hasUsageStatsPermission(context)
         }
@@ -199,31 +206,59 @@ object AppTrackerManager {
             val time = System.currentTimeMillis()
             val events = usageStatsManager.queryEvents(time - 10_000, time)
             val event = UsageEvents.Event()
-            var latestPkg: String? = null
-            var latestTime = 0L
+            var latestResumedPkg: String? = null
+            var latestResumedTime = 0L
+            var latestPausedTimeForResumed = 0L
 
             while (events.hasNextEvent()) {
                 events.getNextEvent(event)
-                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED && event.timeStamp >= latestTime) {
-                    latestPkg = event.packageName
-                    latestTime = event.timeStamp
+                when (event.eventType) {
+                    UsageEvents.Event.ACTIVITY_RESUMED -> {
+                        if (event.timeStamp >= latestResumedTime) {
+                            latestResumedPkg = event.packageName
+                            latestResumedTime = event.timeStamp
+                            latestPausedTimeForResumed = 0L
+                        }
+                    }
+                    UsageEvents.Event.ACTIVITY_PAUSED,
+                    UsageEvents.Event.ACTIVITY_STOPPED -> {
+                        if (event.packageName == latestResumedPkg && event.timeStamp >= latestResumedTime) {
+                            latestPausedTimeForResumed = event.timeStamp
+                        }
+                    }
                 }
             }
-            if (latestPkg != null) return latestPkg
+            // Only trust UsageStats if the latest resumed app in this profile has not since been
+            // paused/stopped (e.g. when switching out of Private Space / Work Profile to User 0).
+            if (latestResumedPkg != null && latestPausedTimeForResumed == 0L) {
+                return latestResumedPkg
+            }
         }
 
-        return getForegroundPackageFallback()
+        return getForegroundPackageFallback(context)
     }
 
-    private fun getForegroundPackageFallback(): String? {
+    internal fun parseTopResumedActivity(dumpsysOutput: String): Pair<Int, String>? {
+        val match = Regex("""topResumedActivity=ActivityRecord\{[^ ]+ u(\d+) ([^/]+)/""").find(dumpsysOutput)
+            ?: return null
+        val userId = match.groupValues[1].toIntOrNull() ?: return null
+        val pkg = match.groupValues[2]
+        return userId to pkg
+    }
+
+    private fun getForegroundPackageFallback(context: Context): String? {
         if (!ShizukuHelper.hasPorterPermission()) return null
         val output = ShizukuHelper.runCommandWithOutput("dumpsys activity activities") ?: return null
-        val match = Regex("""topResumedActivity=ActivityRecord\{[^ ]+ [^ ]+ ([^/]+)/""").find(output)
-        return match?.groupValues?.get(1)
+        val (topUserId, topPkg) = parseTopResumedActivity(output) ?: return null
+        val currentUserId = ShizukuHelper.currentUserId()
+        if (topUserId == currentUserId) return topPkg
+        return if (isLauncher(context, topPkg)) CROSS_PROFILE_LAUNCHER else CROSS_PROFILE_FOREGROUND
     }
 
     private fun isLauncher(context: Context, packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
+        if (packageName == CROSS_PROFILE_LAUNCHER) return true
+        if (packageName == CROSS_PROFILE_FOREGROUND) return false
         if (packageName == "com.google.android.apps.nexuslauncher" ||
             packageName == "com.android.launcher3" ||
             packageName.contains("launcher", ignoreCase = true)) {

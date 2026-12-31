@@ -1,6 +1,8 @@
 package dev.zax4r0.droidmode.features.freezer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppFreezerControllerTest {
@@ -14,5 +16,36 @@ class AppFreezerControllerTest {
 
     @Test fun bulkActionDoesNothingWithoutSelection() {
         assertEquals(BulkFreezeAction.NONE, AppFreezerController.nextBulkAction(0, 0))
+    }
+
+    @Test fun freezeShellCommandScopesForceStopAndDisableToProfileUser() {
+        val freezeCmd = AppFreezerController.buildFreezeShellCommand(11, "com.example.app", frozen = true)
+        assertEquals(
+            "am force-stop --user 11 com.example.app; pm disable-user --user 11 com.example.app",
+            freezeCmd
+        )
+
+        val unfreezeCmd = AppFreezerController.buildFreezeShellCommand(10, "com.example.app", frozen = false)
+        assertEquals("pm enable --user 10 com.example.app", unfreezeCmd)
+    }
+
+    @Test fun usageStatsGrantCommandScopesToProfileUser() {
+        val cmd = AppTrackerManager.buildUsageStatsGrantCommand(11, "dev.zax4r0.droidmode")
+        assertTrue(cmd.contains("appops set --user 11 dev.zax4r0.droidmode GET_USAGE_STATS allow"))
+        assertTrue(cmd.contains("appops set --user 11 dev.zax4r0.droidmode android:get_usage_stats allow"))
+        assertTrue(cmd.contains("pm grant --user 11 dev.zax4r0.droidmode android.permission.PACKAGE_USAGE_STATS"))
+    }
+
+    @Test fun parseTopResumedActivityExtractsUserIdAndPackage() {
+        val sample = """
+            mResumedActivity: ActivityRecord{1234 u11 com.whatsapp/.HomeActivity t88}
+            topResumedActivity=ActivityRecord{9a8b7c6 u11 com.whatsapp/.HomeActivity t88}
+        """.trimIndent()
+        assertEquals(11 to "com.whatsapp", AppTrackerManager.parseTopResumedActivity(sample))
+
+        val mainLauncher = "  topResumedActivity=ActivityRecord{1a2b3c u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t1}"
+        assertEquals(0 to "com.google.android.apps.nexuslauncher", AppTrackerManager.parseTopResumedActivity(mainLauncher))
+
+        assertNull(AppTrackerManager.parseTopResumedActivity("no resumed activity here"))
     }
 }

@@ -44,7 +44,7 @@ class TrampolineActivity : Activity() {
 
     private fun componentNameToPackage(className: String?): String? {
         if (className == null) return null
-        val prefix = "dev.zax4r0.droidmode.sidecar.Alias_"
+        val prefix = "$packageName.Alias_"
         if (className.startsWith(prefix)) {
             return className.substring(prefix.length).replace('_', '.')
         }
