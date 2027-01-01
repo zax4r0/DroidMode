@@ -149,5 +149,9 @@ class SidecarBuilderTest {
         assertTrue(batchCmd.contains("content call --user 10"))
         assertTrue(batchCmd.contains("--method set_all_states_csv"))
         assertTrue(batchCmd.contains("--extra pairs:s:com.instagram.android=1,com.Slack=0"))
+
+        assertEquals(1, SidecarBuilder.parseVersionCodeFromDumpsys("    versionCode=1 minSdk=26 targetSdk=36"))
+        assertEquals(2, SidecarBuilder.parseVersionCodeFromDumpsys("    versionCode=2 minSdk=26 targetSdk=36"))
+        assertEquals(null, SidecarBuilder.parseVersionCodeFromDumpsys("no version here"))
     }
 }

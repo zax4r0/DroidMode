@@ -271,7 +271,6 @@ fun AppFreezerScreen(
                 localProfileLabel = localProfileLabel,
                 selectedCount = selected.size,
                 frozenCount = frozenCount,
-                allFrozen = selected.isNotEmpty() && selected.all { it.isFrozen },
                 sidecarInstalled = sidecarInstalled,
                 bridgeRunning = bridgeRunning,
                 hasPermission = hasPermission,
@@ -282,7 +281,8 @@ fun AppFreezerScreen(
                     query = ""
                     scope.launch { AppFreezerController.refreshPrivateSpace(context) }
                 },
-                onBulkAction = { scope.launch { AppFreezerController.performBulkAction(context, activeUserId) } },
+                onFreezeAll = { scope.launch { AppFreezerController.freezeAll(context, activeUserId) } },
+                onUnfreezeAll = { scope.launch { AppFreezerController.unfreezeAll(context, activeUserId) } },
                 onAddApps = { isAppPickerOpen = true },
             )
 

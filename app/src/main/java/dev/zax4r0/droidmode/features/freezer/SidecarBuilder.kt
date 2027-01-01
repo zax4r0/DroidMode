@@ -25,6 +25,11 @@ object SidecarBuilder {
     /** Legacy single-package sidecar shared across profiles in older DroidMode versions. */
     const val LEGACY_SIDECAR_PACKAGE = "dev.zax4r0.droidmode.sidecar"
 
+    /** Must match `versionCode` in `sidecar/build.gradle.kts` so outdated sidecars auto-upgrade. */
+    const val SIDECAR_TEMPLATE_VERSION = 2
+
+    private val upgradingUsers = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+
     fun currentUserId(): Int = ShizukuHelper.currentUserId()
 
     /**
@@ -48,6 +53,50 @@ object SidecarBuilder {
 
     fun isLegacySidecarInstalled(context: Context, userId: Int = currentUserId()): Boolean =
         isPackageInstalledForUser(context, LEGACY_SIDECAR_PACKAGE, userId)
+
+    internal fun parseVersionCodeFromDumpsys(output: String?): Int? {
+        if (output.isNullOrBlank()) return null
+        return Regex("""versionCode=(\d+)""").find(output)?.groupValues?.get(1)?.toIntOrNull()
+    }
+
+    fun getInstalledSidecarVersionCode(context: Context, userId: Int = currentUserId()): Int? {
+        val pkg = getSidecarPackage(userId)
+        if (userId == currentUserId()) {
+            return runCatching {
+                val info = context.packageManager.getPackageInfo(pkg, 0)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    info.longVersionCode.toInt()
+                } else {
+                    @Suppress("DEPRECATION")
+                    info.versionCode
+                }
+            }.getOrNull()
+        }
+        if (!ShizukuHelper.hasPorterPermission()) return null
+        val out = ShizukuHelper.runCommandWithOutput("dumpsys package '$pkg' | grep -m1 versionCode=")
+        return parseVersionCodeFromDumpsys(out)
+    }
+
+    /**
+     * Upgrades an already-installed sidecar APK when its `versionCode` is older than
+     * [SIDECAR_TEMPLATE_VERSION] (e.g. pre-Drawer Bridge sidecars left over after an OTA update).
+     */
+    suspend fun upgradeSidecarIfOutdated(
+        context: Context,
+        apps: List<FreezableApp>,
+        targetUserId: Int
+    ): Boolean {
+        if (apps.isEmpty() || !ShizukuHelper.hasPorterPermission()) return false
+        val installedVersion = getInstalledSidecarVersionCode(context, targetUserId) ?: return false
+        if (installedVersion >= SIDECAR_TEMPLATE_VERSION) return false
+        if (!upgradingUsers.add(targetUserId)) return false
+        return try {
+            Log.i(TAG, "Auto-upgrading outdated sidecar for u$targetUserId (v$installedVersion -> v$SIDECAR_TEMPLATE_VERSION)")
+            buildAndInstallSidecar(context, apps, targetUserId).isSuccess
+        } finally {
+            upgradingUsers.remove(targetUserId)
+        }
+    }
 
     internal fun isPackageInstalledForUser(
         context: Context,

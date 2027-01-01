@@ -32,12 +32,14 @@ object UpdateManager {
 
     private const val GITHUB_LATEST_URL = "https://api.github.com/repos/zax4r0/DroidMode/releases/latest"
     private const val GITHUB_RELEASES_LIST_URL = "https://api.github.com/repos/zax4r0/DroidMode/releases?per_page=10"
+    private const val AUTO_CHECK_INTERVAL_MS = 15 * 60 * 1000L
 
     // Process-level scope so downloads survive tab switches, dialog dismissal, and app backgrounding.
     private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var resumedActivityRef: WeakReference<Activity>? = null
     @Volatile private var pendingAutoInstallFile: File? = null
+    @Volatile private var lastAutoCheckElapsedMs: Long = 0L
 
     private val _includePreReleases = MutableStateFlow(false)
     val includePreReleases: StateFlow<Boolean> = _includePreReleases
@@ -89,6 +91,7 @@ object UpdateManager {
             _showWhatsNew.value = true
         }
         val appContext = context.applicationContext
+        lastAutoCheckElapsedMs = android.os.SystemClock.elapsedRealtime()
         downloadScope.launch { checkForUpdate(appContext) }
     }
 
@@ -98,6 +101,14 @@ object UpdateManager {
         if (pending != null && pending.exists()) {
             pendingAutoInstallFile = null
             installApk(activity, pending)
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (canStartDownload(_downloadState.value) &&
+            (lastAutoCheckElapsedMs == 0L || now - lastAutoCheckElapsedMs >= AUTO_CHECK_INTERVAL_MS)
+        ) {
+            lastAutoCheckElapsedMs = now
+            val appContext = activity.applicationContext
+            downloadScope.launch { checkForUpdate(appContext) }
         }
     }
 

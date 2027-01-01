@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.zax4r0.droidmode.ui.components.ExpressiveActionBar
 import dev.zax4r0.droidmode.ui.components.ExpressiveHeroSection
 import dev.zax4r0.droidmode.ui.components.ExpressiveIconBadge
 import dev.zax4r0.droidmode.ui.components.HeroAccentStyle
@@ -54,14 +53,14 @@ internal fun FreezerHeroAndActions(
     localProfileLabel: String,
     selectedCount: Int,
     frozenCount: Int,
-    allFrozen: Boolean,
     sidecarInstalled: Boolean,
     bridgeRunning: Boolean,
     hasPermission: Boolean,
     isOperationBusy: Boolean,
     onSelectPersonal: () -> Unit,
     onSelectPrivate: () -> Unit,
-    onBulkAction: () -> Unit,
+    onFreezeAll: () -> Unit,
+    onUnfreezeAll: () -> Unit,
     onAddApps: () -> Unit,
 ) {
     val heroPalette = rememberHeroPalette(
@@ -121,16 +120,14 @@ internal fun FreezerHeroAndActions(
     Spacer(Modifier.height(AppSpacing.HeroToContent))
 
     if (!isPrivateSpaceLocked) {
-        ExpressiveActionBar(
-            primaryLabel = if (allFrozen) "Unfreeze all" else "Freeze all",
-            primaryIcon = if (allFrozen) Icons.Rounded.PlayArrow else Icons.Rounded.AcUnit,
-            primaryEnabled = hasPermission && selectedCount > 0 && !isOperationBusy,
-            containerColor = heroPalette.accent,
-            contentColor = heroPalette.onAccent,
-            onPrimaryClick = onBulkAction,
-            secondaryIcon = Icons.Rounded.Add,
-            secondaryContentDescription = "Select Apps",
-            onSecondaryClick = onAddApps,
+        FreezerBulkActionBar(
+            freezeEnabled = hasPermission && selectedCount > 0 && frozenCount < selectedCount && !isOperationBusy,
+            unfreezeEnabled = hasPermission && frozenCount > 0 && !isOperationBusy,
+            accentColor = heroPalette.accent,
+            onAccentColor = heroPalette.onAccent,
+            onFreezeAll = onFreezeAll,
+            onUnfreezeAll = onUnfreezeAll,
+            onAddApps = onAddApps,
         )
         Spacer(Modifier.height(AppSpacing.InlineGap))
     }

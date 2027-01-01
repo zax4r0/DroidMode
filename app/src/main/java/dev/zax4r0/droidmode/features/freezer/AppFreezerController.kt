@@ -165,6 +165,12 @@ object AppFreezerController {
             _privateSpaceLegacySidecarInstalled.value = result.legacySidecarInstalled
             _privateSpaceApps.value = result.apps
             PrivateSpaceBridgeService.syncServiceState(appContext)
+            if (result.sidecarInstalled && result.info != null && result.info.isUnlocked) {
+                val selectedApps = result.apps.filter { it.isSelected }
+                if (selectedApps.isNotEmpty()) {
+                    SidecarBuilder.upgradeSidecarIfOutdated(appContext, selectedApps, result.info.userId)
+                }
+            }
         } finally {
             _isPrivateSpaceLoading.value = false
         }
