@@ -7,6 +7,7 @@ This project strictly follows the shared specification in `my-designs`:
 - Code Quality & Architecture: `../my-designs/code-quality.md`
 
 ### Mandatory Rules (Do Not Violate)
+0. **Guidance, Not Rigid Mockups:** The HTML studies and Hero/FloatingTabs examples in `my-designs` are **directional guidance**, not final screens to copy verbatim. Always design around each screen's real task with cleaner hierarchy — use Hero/FloatingTabs *only* where they genuinely help.
 1. **Material 3 Expressive Native:** Use `MaterialExpressiveTheme`, `MotionScheme.expressive()`, `MaterialShapes`, `Icons.Rounded.*` / `Icons.AutoMirrored.Rounded.*`, downloadable `Roboto Flex` + `Roboto Mono`.
 2. **Tonal Separation — Zero Boxy Borders:** Never add `1.dp` `outlineVariant` borders to `ConnectedGroup` rows, Hero cards, or normal status pills. Use `surfaceContainerLow` + `3.dp` gaps + `24.dp` outer / `6.dp` inner corners.
 3. **Exact Spacing Tokens:** Use `AppSpacing` (`16.dp` screen gutter, `24.dp` section gap, `20.dp` below hero/tabs, `16×14.dp` row padding, `40.dp` icon well, `48.dp` min touch target, `56.dp` primary action). No arbitrary dp literals.
@@ -17,3 +18,13 @@ This project strictly follows the shared specification in `my-designs`:
 8. **Compose & Comments:** Use `@Immutable` state, `collectAsStateWithLifecycle()`, `key` + `contentType` in lazy lists, `LocalReducedMotion`, and `WindowInsets.safeDrawing` once at root `Scaffold`. Add concise KDoc on public components/states/workarounds; inline comments explain *why*, never *what*.
 9. **Adaptive Icons:** Always ship 3-layer `VectorDrawable` icons (`background`, `foreground`, API 33+ `evenOdd` `monochrome`) — never raster PNG mipmaps.
 10. **Verify Before Done:** Run `./gradlew testDebugUnitTest assembleDebug` and visually check Light, Dark, AMOLED, `200%` font scale, RTL, and bottom-scroll clearance.
+
+## `zax4r0-suite` & Hand-in-Hand Integration
+- **Shared library:** `dev.zax4r0.suite:suite-ipc:1.0.0` (MIT repo [`zax4r0/zax4r0-suite`](https://github.com/zax4r0/zax4r0-suite), published to `mavenLocal()` and JitPack `v1.0.0`). Also available for future adoption: `suite-ui`, `suite-updater`.
+- **Security model:** All 5 suite apps share the same signing certificate globally for both debug & release builds (`~/.gradle/init.d/zax4r0-release-signing.gradle`) and communicate strictly via **explicit package-targeted broadcasts** gated by `dev.zax4r0.suite.permission.IPC` (`protectionLevel="signature"`). Always degrade gracefully when sibling apps are not installed.
+- **This app's role (Consumer + Protector):**
+  - `SuiteNetworkBridge.kt` + manifest-declared `SuiteNetworkReceiver` handle `HOLD_ACQUIRE`, `HOLD_RELEASE`, and `DOZE_STATE_CHANGED` with a monotonic TTL-bounded `HoldRegistry`.
+  - `SmartNetworkSwitcher.kt` & `SmartNetworkWifiFailover.kt` pause 5G/4G switching, Dual-SIM failover, and Wi-Fi failover/recovery while `shouldPauseSwitching()` (`HoldFlags.NETWORK_SWITCH`) is active.
+  - `SmartNetworkSnapshotCollector.kt` skips HTTP 204 latency micro-probes (returning cached latency) while `shouldPauseProbes()` (`HoldFlags.PROBES || isHostInDeepDoze`) is true.
+  - `AppFreezerController.kt` merges `SuiteContract.Packages.FREEZER_PROTECTED` into `EXCLUDED_PACKAGES` so sibling suite apps are never frozen.
+- **Toolchain & device notes:** Baseline: Gradle `9.9.3`, AGP `9.4.1`, Kotlin `2.4.21` (built-in), `compileSdk 37`, `compose-bom 2026.09.00`, `material3 1.5.0`. Always install on `--user 0` (never Private Space `user 10`). Without root, at least one of USB/Wireless Debugging must stay ON to keep Porter's `adbd` cgroup alive.
