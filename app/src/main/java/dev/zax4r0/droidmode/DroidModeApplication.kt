@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 class DroidModeApplication : Application() {
@@ -50,6 +51,18 @@ class DroidModeApplication : Application() {
                 AppFreezerController.refreshPrivateSpace(this@DroidModeApplication)
             }
             DroidModeWidgetsUpdater.updateAll(this@DroidModeApplication)
+        }
+
+        if (!isPrivateSpace) {
+            // Re-sync Private Space freezer & bridge whenever Porter permission becomes granted
+            // (e.g. when Porter finishes binding after the initial startup delay).
+            appScope.launch {
+                ShizukuHelper.hasPermission
+                    .filter { it }
+                    .collect {
+                        AppFreezerController.refreshPrivateSpace(this@DroidModeApplication)
+                    }
+            }
         }
     }
 }

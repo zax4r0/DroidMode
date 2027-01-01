@@ -158,6 +158,7 @@ object AppFreezerController {
             _privateSpaceInfo.value = result.info
             if (result.keepExistingAppsWhenLocked) {
                 if (result.apps.isNotEmpty()) _privateSpaceApps.value = result.apps
+                PrivateSpaceBridgeService.syncServiceState(appContext)
                 return@withContext
             }
             _privateSpaceSidecarInstalled.value = result.sidecarInstalled
@@ -252,7 +253,8 @@ object AppFreezerController {
     suspend fun launchApp(
         context: Context,
         packageName: String,
-        targetUserId: Int = currentUserId()
+        targetUserId: Int = currentUserId(),
+        forceUnfreeze: Boolean = false
     ): Boolean = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val isLocalUser = targetUserId == currentUserId()
@@ -261,7 +263,7 @@ object AppFreezerController {
 
         val currentList = if (isLocalUser) _apps.value else _privateSpaceApps.value
         val knownFrozen = currentList.firstOrNull { it.packageName == packageName }?.isFrozen ?: true
-        if (knownFrozen) {
+        if (forceUnfreeze || knownFrozen) {
             if (!setFrozen(appContext, packageName, false, targetUserId)) return@withContext false
             delay(150)
         }

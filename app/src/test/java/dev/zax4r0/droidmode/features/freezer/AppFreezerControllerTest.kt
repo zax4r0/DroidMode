@@ -1,6 +1,7 @@
 package dev.zax4r0.droidmode.features.freezer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -93,5 +94,58 @@ class AppFreezerControllerTest {
         )
         assertNull(PrivateSpaceBridgeService.parseBridgeLaunchLine("LAUNCH user=0 pkg=com.instagram.android ts=123 seq=1"))
         assertNull(PrivateSpaceBridgeService.parseBridgeLaunchLine("unrelated log line"))
+    }
+
+    @Test fun resolveShouldBridgeRunPreservesBridgeWhilePrivateSpaceLocked() {
+        // Locked Private Space hasn't been scanned yet, so sidecarInstalled=false must not stop the bridge.
+        assertTrue(
+            PrivateSpaceBridgeService.resolveShouldBridgeRun(
+                hasSelected = true,
+                privateSpaceDetected = true,
+                privateSpaceUnlocked = false,
+                sidecarInstalled = false,
+                savedBridgeUserId = 10
+            )
+        )
+        // Not yet detected (e.g. Porter still connecting) keeps bridge active if previously configured.
+        assertTrue(
+            PrivateSpaceBridgeService.resolveShouldBridgeRun(
+                hasSelected = true,
+                privateSpaceDetected = false,
+                privateSpaceUnlocked = false,
+                sidecarInstalled = false,
+                savedBridgeUserId = 10
+            )
+        )
+        // Unlocked scan with sidecar missing is authoritative: stop the bridge.
+        assertFalse(
+            PrivateSpaceBridgeService.resolveShouldBridgeRun(
+                hasSelected = true,
+                privateSpaceDetected = true,
+                privateSpaceUnlocked = true,
+                sidecarInstalled = false,
+                savedBridgeUserId = 10
+            )
+        )
+        // Unlocked scan with sidecar installed runs even before savedBridgeUserId is written.
+        assertTrue(
+            PrivateSpaceBridgeService.resolveShouldBridgeRun(
+                hasSelected = true,
+                privateSpaceDetected = true,
+                privateSpaceUnlocked = true,
+                sidecarInstalled = true,
+                savedBridgeUserId = -1
+            )
+        )
+        // No selected packages always stops the bridge.
+        assertFalse(
+            PrivateSpaceBridgeService.resolveShouldBridgeRun(
+                hasSelected = false,
+                privateSpaceDetected = true,
+                privateSpaceUnlocked = true,
+                sidecarInstalled = true,
+                savedBridgeUserId = 10
+            )
+        )
     }
 }

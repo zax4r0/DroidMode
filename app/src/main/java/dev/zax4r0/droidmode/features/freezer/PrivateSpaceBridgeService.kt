@@ -142,11 +142,15 @@ class PrivateSpaceBridgeService : Service() {
 
         Log.i(TAG, "Bridge caught Private Space icon tap: u${event.userId}/${event.packageName}")
         serviceScope.launch {
-            AppFreezerController.launchApp(
+            val launched = AppFreezerController.launchApp(
                 context = applicationContext,
                 packageName = event.packageName,
-                targetUserId = event.userId
+                targetUserId = event.userId,
+                forceUnfreeze = true
             )
+            if (!launched) {
+                Log.w(TAG, "Bridge failed to unfreeze/launch u${event.userId}/${event.packageName}")
+            }
         }
     }
 
@@ -220,18 +224,36 @@ class PrivateSpaceBridgeService : Service() {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getInt(KEY_BRIDGE_USER_ID, -1)
 
+        internal fun resolveShouldBridgeRun(
+            hasSelected: Boolean,
+            privateSpaceDetected: Boolean,
+            privateSpaceUnlocked: Boolean,
+            sidecarInstalled: Boolean,
+            savedBridgeUserId: Int
+        ): Boolean {
+            if (!hasSelected) return false
+            // Only treat sidecarInstalled=false as authoritative when Private Space is unlocked and scanned.
+            return if (privateSpaceDetected && privateSpaceUnlocked) {
+                sidecarInstalled
+            } else {
+                savedBridgeUserId > 0
+            }
+        }
+
         fun shouldBridgeBeActive(context: Context): Boolean {
             if (ShizukuHelper.currentUserId() != 0) return false
             val psInfo = AppFreezerController.privateSpaceInfo.value
-            val userId = psInfo?.userId ?: getSavedBridgeUserId(context)
+            val savedUserId = getSavedBridgeUserId(context)
+            val userId = psInfo?.userId ?: savedUserId
             if (userId <= 0) return false
-            val selected = AppFreezerController.selectedPackages(context, userId)
-            if (selected.isEmpty()) return false
-            // If we've already queried Private Space in this session, require sidecar to be installed.
-            if (psInfo != null) {
-                return AppFreezerController.privateSpaceSidecarInstalled.value
-            }
-            return true
+            val hasSelected = AppFreezerController.selectedPackages(context, userId).isNotEmpty()
+            return resolveShouldBridgeRun(
+                hasSelected = hasSelected,
+                privateSpaceDetected = psInfo != null,
+                privateSpaceUnlocked = psInfo?.isUnlocked == true,
+                sidecarInstalled = AppFreezerController.privateSpaceSidecarInstalled.value,
+                savedBridgeUserId = savedUserId
+            )
         }
 
         fun syncServiceState(context: Context) {
@@ -240,14 +262,17 @@ class PrivateSpaceBridgeService : Service() {
 
             val psInfo = AppFreezerController.privateSpaceInfo.value
             val sidecarInstalled = AppFreezerController.privateSpaceSidecarInstalled.value
-            val userId = psInfo?.userId ?: getSavedBridgeUserId(appContext)
+            val savedUserId = getSavedBridgeUserId(appContext)
+            val userId = psInfo?.userId ?: savedUserId
             val hasSelected = userId > 0 && AppFreezerController.selectedPackages(appContext, userId).isNotEmpty()
 
-            val shouldRun = if (psInfo != null) {
-                hasSelected && sidecarInstalled
-            } else {
-                hasSelected && getSavedBridgeUserId(appContext) > 0
-            }
+            val shouldRun = resolveShouldBridgeRun(
+                hasSelected = hasSelected,
+                privateSpaceDetected = psInfo != null,
+                privateSpaceUnlocked = psInfo?.isUnlocked == true,
+                sidecarInstalled = sidecarInstalled,
+                savedBridgeUserId = savedUserId
+            )
 
             val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (shouldRun && userId > 0) {
@@ -263,7 +288,9 @@ class PrivateSpaceBridgeService : Service() {
                     }
                 }
             } else {
-                if (psInfo != null && (!hasSelected || !sidecarInstalled)) {
+                // Only clear saved bridge userId when we have authoritative state (unlocked scan or empty list).
+                val canClearSaved = (psInfo != null && psInfo.isUnlocked && !sidecarInstalled) || !hasSelected
+                if (canClearSaved && savedUserId > 0) {
                     prefs.edit().remove(KEY_BRIDGE_USER_ID).apply()
                 }
                 if (_isRunning.value) {
