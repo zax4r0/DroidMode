@@ -14,8 +14,8 @@ android {
         applicationId = "dev.zax4r0.droidmode"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
-        versionName = "1.3.7"
+        versionCode = 43
+        versionName = "1.3.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -111,9 +111,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
-    // Native Porter SDK (with Shizuku fallback compatibility)
+    // Native Porter SDK
     implementation("com.github.d4rken-org.porter-api:sdk-extras:0.9.1")
-    implementation("com.github.d4rken-org.porter-api:shizuku-compat:0.9.1")
 
     // Hidden API access (connect to a saved Wi-Fi network through Shizuku)
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")

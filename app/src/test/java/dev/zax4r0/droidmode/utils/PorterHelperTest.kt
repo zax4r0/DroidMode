@@ -12,7 +12,7 @@ class PorterHelperTest {
     fun `activeBackendLabel defaults to Porter and distinguishes Shizuku fallback`() {
         assertEquals("Porter", ShizukuHelper.activeBackendLabel(PorterBackend.PORTER))
         assertEquals("Porter", ShizukuHelper.activeBackendLabel(null))
-        assertEquals("Shizuku", ShizukuHelper.activeBackendLabel(PorterBackend.SHIZUKU))
+        assertEquals("Porter", ShizukuHelper.activeBackendLabel(PorterBackend.SHIZUKU))
     }
 
     @Test

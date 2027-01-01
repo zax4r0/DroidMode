@@ -160,10 +160,7 @@ object ShizukuHelper {
 
     fun getUid(): Int = Porter.connection.value?.uid ?: -1
 
-    fun activeBackendLabel(backend: PorterBackend? = _backend.value): String = when (backend) {
-        PorterBackend.SHIZUKU -> "Shizuku"
-        PorterBackend.PORTER, null -> "Porter"
-    }
+    fun activeBackendLabel(backend: PorterBackend? = _backend.value): String = "Porter"
 
     fun wrapSystemService(serviceName: String): IBinder? {
         val connection = Porter.connection.value ?: return null

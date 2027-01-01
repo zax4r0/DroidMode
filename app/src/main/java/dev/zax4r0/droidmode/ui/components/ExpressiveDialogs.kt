@@ -198,7 +198,7 @@ private data class ThirdPartyCredit(
 private val DROIDMODE_THIRD_PARTY_CREDITS = listOf(
     ThirdPartyCredit("Essentials (sameerasw/essentials)", "Sameera Sandakelum — Caffeine, Animator, Data SIM & Freezer patterns", "MIT", "https://github.com/sameerasw/essentials"),
     ThirdPartyCredit("NetworkSwitch (UX Inspiration)", "aunchagaonkar — Quick Settings 5G/4G switch concept (no code copied)", "GPL-3.0 (Ref)", "https://github.com/aunchagaonkar/NetworkSwitch"),
-    ThirdPartyCredit("Porter API (sdk-extras & shizuku-compat)", "d4rken-org (Matthias Urhahn); upstream Shizuku-API by RikkaW & thedjchi", "Apache-2.0 & MIT", "https://github.com/d4rken-org/porter-api"),
+    ThirdPartyCredit("Porter API (sdk-extras)", "d4rken-org (Matthias Urhahn)", "Apache-2.0", "https://github.com/d4rken-org/porter-api"),
     ThirdPartyCredit("ARSCLib", "REAndroid & contributors", "Apache-2.0", "https://github.com/REAndroid/ARSCLib"),
     ThirdPartyCredit("Android APK Signing Library (apksig)", "The Android Open Source Project (Google)", "Apache-2.0", "https://android.googlesource.com/platform/tools/apksig"),
     ThirdPartyCredit("AndroidHiddenApiBypass", "LSPosed Developers", "Apache-2.0", "https://github.com/LSPosed/AndroidHiddenApiBypass"),
