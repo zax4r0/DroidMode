@@ -31,6 +31,8 @@
         <package android:name="eu.zax4r0.porter" />
         <package android:name="dev.zax4r0.droidmode.sidecar" />
         <provider android:authorities="dev.zax4r0.droidmode.sidecar.provider" />
+        <package android:name="dev.zax4r0.droidmode.sidecar.u0" />
+        <provider android:authorities="dev.zax4r0.droidmode.sidecar.u0.provider" />
     </queries>
 
     <application

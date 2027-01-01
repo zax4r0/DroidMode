@@ -145,7 +145,9 @@ fun AppFreezerScreen(
         AppFreezerController.refresh(context)
         personalSidecarInstalled = SidecarBuilder.isSidecarInstalled(context, currentUserId)
         personalLegacySidecarInstalled = SidecarBuilder.isLegacySidecarInstalled(context, currentUserId)
-        if (currentUserId == 0) AppFreezerController.refreshPrivateSpace(context)
+        if (currentUserId == 0) {
+            scope.launch { runCatching { AppFreezerController.refreshPrivateSpace(context) } }
+        }
     }
 
     LaunchedEffect(hasPermission) { refreshAllProfiles() }

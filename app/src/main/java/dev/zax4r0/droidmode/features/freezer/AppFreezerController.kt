@@ -147,14 +147,20 @@ object AppFreezerController {
         _isPrivateSpaceLoading.value = true
         try {
             val appContext = context.applicationContext
-            val result = AppFreezerScanner.scanPrivateSpace(
-                appContext = appContext,
-                prefsName = PREFS,
-                existingAppsEmpty = _privateSpaceApps.value.isEmpty(),
-                selectedPrefKey = ::selectedPrefKey,
-                selectedPackages = { selectedPackages(appContext, it) },
-                isExcluded = { isExcludedPackage(appContext, it) }
-            )
+            // Isolate Private Space discovery so failures/locks never affect Personal space (u0).
+            val result = runCatching {
+                AppFreezerScanner.scanPrivateSpace(
+                    appContext = appContext,
+                    prefsName = PREFS,
+                    existingAppsEmpty = _privateSpaceApps.value.isEmpty(),
+                    selectedPrefKey = ::selectedPrefKey,
+                    selectedPackages = { selectedPackages(appContext, it) },
+                    isExcluded = { isExcludedPackage(appContext, it) }
+                )
+            }.getOrElse { e ->
+                android.util.Log.w("AppFreezerController", "Private Space scan failed; keeping Personal space isolated", e)
+                return@withContext
+            }
             _privateSpaceInfo.value = result.info
             if (result.keepExistingAppsWhenLocked) {
                 if (result.apps.isNotEmpty()) _privateSpaceApps.value = result.apps
@@ -168,7 +174,11 @@ object AppFreezerController {
             if (result.sidecarInstalled && result.info != null && result.info.isUnlocked) {
                 val selectedApps = result.apps.filter { it.isSelected }
                 if (selectedApps.isNotEmpty()) {
-                    SidecarBuilder.upgradeSidecarIfOutdated(appContext, selectedApps, result.info.userId)
+                    runCatching {
+                        SidecarBuilder.upgradeSidecarIfOutdated(appContext, selectedApps, result.info.userId)
+                    }.onFailure { e ->
+                        android.util.Log.w("AppFreezerController", "Sidecar auto-upgrade failed for u${result.info.userId}", e)
+                    }
                 }
             }
         } finally {

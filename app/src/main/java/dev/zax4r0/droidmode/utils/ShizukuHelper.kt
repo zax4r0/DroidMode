@@ -16,8 +16,6 @@ import eu.darken.porter.sdk.PorterException
 import eu.darken.porter.sdk.PorterIncompatibility
 import eu.darken.porter.sdk.extras.PorterShellException
 import eu.darken.porter.sdk.extras.PorterSystemServices
-import eu.darken.porter.sdk.extras.exec
-import eu.darken.porter.sdk.extras.startProcess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -110,9 +108,9 @@ object ShizukuHelper {
         val userId = currentUserId()
         helperScope.launch {
             runCatching {
-                connection.exec("sh", "-c", "pm grant --user $userId $APP_PACKAGE android.permission.POST_NOTIFICATIONS", dir = "/")
-                connection.exec("sh", "-c", "pm grant --user $userId $APP_PACKAGE android.permission.WRITE_SECURE_SETTINGS", dir = "/")
-                connection.exec("sh", "-c", "appops set --user $userId $APP_PACKAGE REQUEST_INSTALL_PACKAGES allow", dir = "/")
+                DirectPorterShell.exec(connection, "sh", "-c", "pm grant --user $userId $APP_PACKAGE android.permission.POST_NOTIFICATIONS", dir = "/")
+                DirectPorterShell.exec(connection, "sh", "-c", "pm grant --user $userId $APP_PACKAGE android.permission.WRITE_SECURE_SETTINGS", dir = "/")
+                DirectPorterShell.exec(connection, "sh", "-c", "appops set --user $userId $APP_PACKAGE REQUEST_INSTALL_PACKAGES allow", dir = "/")
             }.onFailure { e ->
                 Log.w(TAG, "Bootstrap permission grant failed", e)
             }
@@ -244,7 +242,7 @@ object ShizukuHelper {
         helperScope.launch {
             try {
                 withTimeout(30_000L) {
-                    connection.exec("sh", "-c", cmd, dir = "/")
+                    DirectPorterShell.exec(connection, "sh", "-c", cmd, dir = "/")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error executing async command: $cmd", e)
@@ -258,7 +256,7 @@ object ShizukuHelper {
         return try {
             val result = runBlocking {
                 withTimeout(30_000L) {
-                    connection.exec("sh", "-c", cmd, dir = "/")
+                    DirectPorterShell.exec(connection, "sh", "-c", cmd, dir = "/")
                 }
             }
             result.exitCode == 0
@@ -280,7 +278,7 @@ object ShizukuHelper {
         return try {
             val result = runBlocking {
                 withTimeout(30_000L) {
-                    connection.exec("sh", "-c", cmd, dir = "/")
+                    DirectPorterShell.exec(connection, "sh", "-c", cmd, dir = "/")
                 }
             }
             result.output.trim()
@@ -299,38 +297,10 @@ object ShizukuHelper {
     fun installApk(file: File, userId: Int = currentUserId()): Pair<Boolean, String> {
         val connection = Porter.connection.value ?: return false to "Porter not connected"
         if (connection.permission.value !is PermissionState.Granted) return false to "Porter permission not granted"
-        val tmpPath = "/data/local/tmp/sidecar_install_${userId}_${System.currentTimeMillis()}.apk"
-        val cmd = "cat > '$tmpPath' && chmod 644 '$tmpPath' && pm install -r -d --user $userId '$tmpPath'; RET=\$?; rm -f '$tmpPath'; exit \$RET"
         return try {
             runBlocking {
                 withTimeout(120_000L) {
-                    val process = connection.startProcess("sh", "-c", cmd, dir = "/")
-                    try {
-                        val stdoutDeferred = async(Dispatchers.IO) {
-                            process.inputStream.bufferedReader().use { it.readText() }
-                        }
-                        val stderrDeferred = async(Dispatchers.IO) {
-                            process.errorStream.bufferedReader().use { it.readText() }
-                        }
-                        process.outputStream.use { out ->
-                            file.inputStream().use { input ->
-                                input.copyTo(out)
-                            }
-                            out.flush()
-                        }
-                        val code = process.waitFor()
-                        val stdout = stdoutDeferred.await()
-                        val stderr = stderrDeferred.await()
-                        val output = (stdout + "\n" + stderr).trim()
-                        if (code != 0) {
-                            Log.e(TAG, "installApk failed (code $code): $output")
-                            false to (if (output.isNotBlank()) output else "Exit code $code")
-                        } else {
-                            true to output
-                        }
-                    } finally {
-                        process.destroy()
-                    }
+                    DirectPorterShell.installApk(connection, file, userId)
                 }
             }
         } catch (e: Exception) {
@@ -349,26 +319,7 @@ object ShizukuHelper {
     ): Int = withContext(Dispatchers.IO) {
         val connection = Porter.connection.value ?: return@withContext -1
         if (connection.permission.value !is PermissionState.Granted) return@withContext -1
-        val process = connection.startProcess("sh", "-c", cmd, dir = "/")
-        val job = currentCoroutineContext()[kotlinx.coroutines.Job]
-        val cancelHandle = job?.invokeOnCompletion {
-            runCatching { process.destroy() }
-        }
-        try {
-            val reader = process.inputStream.bufferedReader()
-            while (currentCoroutineContext().isActive) {
-                val line = try {
-                    reader.readLine()
-                } catch (_: Exception) {
-                    null
-                } ?: break
-                onLine(line)
-            }
-            runCatching { process.waitFor() }.getOrDefault(-1)
-        } finally {
-            cancelHandle?.dispose()
-            runCatching { process.destroy() }
-        }
+        DirectPorterShell.streamLines(connection, arrayOf("sh", "-c", cmd), dir = "/", onLine = onLine)
     }
 
     fun uninstallPackage(packageName: String, userId: Int = currentUserId()): Pair<Boolean, String> {
@@ -381,7 +332,7 @@ object ShizukuHelper {
         return try {
             val result = runBlocking {
                 withTimeout(30_000L) {
-                    connection.exec("sh", "-c", cmd, dir = "/")
+                    DirectPorterShell.exec(connection, "sh", "-c", cmd, dir = "/")
                 }
             }
             val output = (result.output + "\n" + result.errors).trim()

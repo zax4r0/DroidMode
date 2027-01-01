@@ -158,7 +158,7 @@ object AppTrackerManager {
         val myUserId = ShizukuHelper.currentUserId()
 
         while (scope.isActive && monitoredApps.isNotEmpty()) {
-            delay(750)
+            delay(1_500)
             if (monitoredApps.isEmpty()) break
 
             val entries = monitoredApps.toList()
@@ -306,7 +306,7 @@ object AppTrackerManager {
 
     private fun getTopResumedActivityViaShell(): Pair<Int, String>? {
         if (!ShizukuHelper.hasPorterPermission()) return null
-        val output = ShizukuHelper.runCommandWithOutput("dumpsys activity activities") ?: return null
+        val output = ShizukuHelper.runCommandWithOutput("dumpsys activity activities | grep -m1 topResumedActivity") ?: return null
         return parseTopResumedActivity(output)
     }
 

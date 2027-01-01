@@ -47,20 +47,22 @@ class DroidModeApplication : Application() {
                 WifiPriorityController.refresh(scan = false)
             }
             AppFreezerController.refresh(this@DroidModeApplication)
-            if (!isPrivateSpace) {
-                AppFreezerController.refreshPrivateSpace(this@DroidModeApplication)
-            }
             DroidModeWidgetsUpdater.updateAll(this@DroidModeApplication)
         }
 
         if (!isPrivateSpace) {
+            // Isolate Private Space startup so a locked/unreachable profile never blocks u0 or widgets.
+            appScope.launch {
+                delay(800L)
+                runCatching { AppFreezerController.refreshPrivateSpace(this@DroidModeApplication) }
+            }
             // Re-sync Private Space freezer & bridge whenever Porter permission becomes granted
             // (e.g. when Porter finishes binding after the initial startup delay).
             appScope.launch {
                 ShizukuHelper.hasPermission
                     .filter { it }
                     .collect {
-                        AppFreezerController.refreshPrivateSpace(this@DroidModeApplication)
+                        runCatching { AppFreezerController.refreshPrivateSpace(this@DroidModeApplication) }
                     }
             }
         }
